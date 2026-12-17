@@ -1,0 +1,258 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#F6F1E6">
+  <title>烽火 · 气候志</title>
+  <link rel="stylesheet" href="climate.css?v=52">
+  <style>
+    /* 去掉右栏后主内容铺满整宽，只留左右内边距；底色统一为纸色，不再露出绿色块 */
+    .page{height:100%;width:100%;max-width:none;min-height:0;margin:0;box-shadow:none;overflow-y:auto;
+      padding:92px 48px 76px;background:var(--paper);scrollbar-width:thin;
+      scrollbar-color:rgba(140,28,19,.28) transparent}
+    .page::after{display:none}
+    body[data-page="merged"]{background:var(--paper)}
+    body[data-page="merged"] .mapstage{background:var(--paper)}
+    .mapstage{flex:1 1 100%}
+
+    /* 分区导航固定在右上角：只列另外几个入口（本页不出现）；小字、宽字距、纯文字，
+       无边框无底色，悬停只做颜色与字距的柔和过渡 */
+    .pagenav{position:fixed;top:20px;right:32px;z-index:520;display:flex;flex-wrap:wrap;align-items:baseline;
+      gap:2px 1.7em;animation:navIn .36s cubic-bezier(.22,.61,.36,1) backwards}
+    .pagenav a{font-family:"Source Han Serif SC","Noto Serif SC","思源宋体","STZhongsong","华文中宋",serif;font-size:11.5px;
+      letter-spacing:.26em;color:rgba(43,29,22,.55);text-decoration:none;padding:2px 0;border:0;background:none;
+      transition:color .34s ease,letter-spacing .34s ease}
+    .pagenav a:hover,.pagenav a:focus-visible{color:rgba(140,28,19,.86);letter-spacing:.32em}
+    .pagenav a.on,.pagenav a[aria-current="page"]{color:var(--red)}
+    /* 从首页大字进来：自右侧轻微滑入 + 淡入 */
+    @keyframes navIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+    @media (prefers-reduced-motion:reduce){.pagenav{animation:none}}
+
+    /* 标签行只放三块切换；两个下拉另起一条居中的筛选带 */
+    .tabbar{display:flex;align-items:flex-end;justify-content:space-between;gap:14px 30px;flex-wrap:wrap;
+      margin:0 0 18px;padding-bottom:12px;border-bottom:1px solid rgba(140,28,19,.16)}
+    .tabs{display:flex;flex-wrap:wrap;align-items:baseline;gap:0;margin:0}
+    .tabs button{display:inline-block;padding:2px 0;border:0;background:none;cursor:pointer;
+      font-family:"Source Han Serif SC","Noto Serif SC","思源宋体","STZhongsong","华文中宋",serif;
+      font-size:13px;letter-spacing:.18em;color:var(--ink);transition:color .2s,letter-spacing .2s}
+    .tabs button+button::before{content:"·";margin-right:.55em;color:rgba(42,35,32,.42);letter-spacing:0}
+    .tabs button:hover{color:var(--red);letter-spacing:.24em}
+    .tabs button.on,.tabs button[aria-selected="true"]{color:var(--red)}
+    /* 筛选带：页面中部横排居中，纯文字小标签 + 细线框下拉 */
+    .filterbar{display:flex;justify-content:center;align-items:center;gap:38px;flex-wrap:wrap;margin:0 0 26px}
+    .filterbar label{display:flex;align-items:center;gap:8px;color:#806B58;font-size:11px;
+      letter-spacing:.14em;white-space:nowrap}
+    .filterbar select{min-width:126px;min-height:30px;max-width:200px;padding:4px 24px 4px 8px;
+      border:1px solid rgba(140,28,19,.24);border-radius:0;background:#FBF7EE;color:#44342B;
+      font-family:inherit;font-size:11.5px;letter-spacing:.04em}
+    .tabpanel[hidden]{display:none!important}
+    .panel[hidden]{display:none!important}
+    @media(max-width:760px){
+      .page{padding:74px 18px 56px}
+      .pagenav{top:14px;right:16px}
+      .filterbar{gap:16px}
+    }
+  </style>
+</head>
+<body data-page="merged">
+  <div class="topline" aria-hidden="true"></div>
+  <nav class="pagenav" aria-label="分区导航">
+    <!-- 只列另外几个入口：本页（气候）不在导航里重复 -->
+    <a href="../../l1fe/">诸生</a>
+    <a href="../">烽火</a>
+    <a href="../warfare/">战事</a>
+  </nav>
+  <div class="mapwrap">
+    <section class="mapstage" aria-label="气候分区">
+      <nav class="mapnav" aria-label="主导航">
+        <a class="brand" href="../../index.html">烽火诸生<small>兵事与气候志</small></a>
+      </nav>
+      <main class="page">
+        <div class="tabbar">
+          <div class="tabs" role="tablist" aria-label="气候分区">
+            <button type="button" role="tab" class="on" data-tab="chronicle" aria-selected="true" aria-controls="panel-chronicle">气候志</button>
+            <button type="button" role="tab" data-tab="records" aria-selected="false" aria-controls="panel-records">气候记录</button>
+          </div>
+        </div>
+
+        <div class="filterbar" aria-label="分析条件">
+          <label for="region-filter">地域范围
+            <select class="province-select" id="region-filter" aria-label="选择省级地区"><option value="福建省">福建省</option></select>
+          </label>
+          <label for="type-filter">气候编码类型
+            <select id="type-filter" aria-label="选择气候编码类型"><option value="drought">旱象</option></select>
+          </label>
+        </div>
+
+        <!-- 一 · 气候志 -->
+        <section class="tabpanel" id="panel-chronicle" role="tabpanel" aria-label="气候志">
+          <header class="hero">
+            <p class="eyebrow">历史气候编码 × 战事年表　/　1368—1911</p>
+            <h1>风雨与兵燹</h1>
+            <p class="deck">把 REACHES 历史气候编码与《中华帝国战争史》的战事年表并置，观察不同地区、不同年代的史料密度如何交错。这里统计的是文献编码记录，不是气候测量值，也不直接说明战事由气候造成。</p>
+            <span class="hero-mark" aria-hidden="true">气候志</span>
+          </header>
+
+          <section class="stats" aria-label="范围内记录概览">
+            <article class="stat"><span class="stat-label">REACHES 全类别记录</span><strong class="stat-value" id="metric-climate">—</strong><span class="stat-foot">按记录行汇总</span></article>
+            <article class="stat"><span class="stat-label">战事条目</span><strong class="stat-value" id="metric-war">—</strong><span class="stat-foot">战事年表按交战坐标归入本区</span></article>
+            <article class="stat"><span class="stat-label">当前地域</span><strong class="stat-value" id="metric-area">—</strong><span class="stat-foot">战事按交战坐标归入省级地区</span></article>
+            <article class="stat"><span class="stat-label">气候编码分类</span><strong class="stat-value" id="metric-type">—</strong><span class="stat-foot">各类使用独立子编码</span></article>
+          </section>
+
+          <section class="panel" aria-labelledby="timeline-title">
+            <div class="panel-head">
+              <div><h2 class="panel-title" id="timeline-title">十年窗中的记录起伏</h2><span class="panel-kicker" id="timeline-scope">福建 · 旱象记录与战事条目</span></div>
+              <span class="panel-meta">各自归一化 · 悬停查看原始条数</span>
+            </div>
+            <div class="chart-wrap"><svg class="chart" id="timeline" viewBox="0 0 980 350" role="img" aria-label="气候记录和战事按十年窗归一化的时间趋势图"></svg></div>
+            <div class="legend" aria-hidden="true"><span><i></i><span data-scope-label>福建</span>气候记录</span><span><i class="war"></i>战事条目</span></div>
+            <p class="note" id="timeline-readout" aria-live="polite"></p>
+            <p class="note">纵轴为各自最大值 = 100 的相对指数，用于比较走势；两组数量级不同。战事条目取自《中华帝国战争史》战事年表，按交战坐标归入省级地区，全国为各省合计；末段 1908—1911 只有四年，图中保留，相关系数不纳入该段。</p>
+          </section>
+
+          <section class="chart-block" aria-labelledby="heat-title">
+            <div class="panel-head">
+              <div><h2 class="panel-title" id="heat-title">类别 × 世纪</h2><span class="panel-kicker">14 类编码在六个世纪里的记录密度</span></div>
+              <span class="panel-meta">对数分级 · 悬停读原始条数</span>
+            </div>
+            <div class="chart-wrap"><svg class="chart" id="heatmap" viewBox="0 0 980 468" role="img" aria-label="14 类气候编码按世纪分布的记录数热力图"></svg></div>
+            <p class="note">横行是 14 类 REACHES 编码，纵列每 100 年一格，最后一列只到 1911；底色按对数分级，越深表示记录越多。两图都从 1401 年起计，1368—1400 的记录不在列内。</p>
+          </section>
+
+          <section class="chart-block" aria-labelledby="stack-title">
+            <div class="panel-head">
+              <div><h2 class="panel-title" id="stack-title">类别占比</h2><span class="panel-kicker">每个世纪的记录构成，每条合计 100%</span></div>
+              <span class="panel-meta">悬停分段读占比</span>
+            </div>
+            <div class="chart-wrap"><svg class="chart" id="stackbar" viewBox="0 0 980 198" role="img" aria-label="各世纪气候记录类别占比堆叠条"></svg></div>
+            <div class="stack-legend" id="stack-legend" aria-hidden="true"></div>
+            <p class="note">每条宽度都归一到 100%，便于横向比较不同世纪的记录构成；颜色只区分类别，不代表灾种强弱。分段占比受该世纪史料存量影响。</p>
+          </section>
+
+          <div class="grid-2">
+            <article class="insight">
+              <h2>读图提示</h2>
+              <p>选择“福建”时，战事来自该省年表，气候记录限于福建省；选择“全国”时，对照各省合计的战事条目与全国 REACHES 记录。无匹配记录表示数据库中没有对应编码行，不能据此断定当年没有相关天气或灾害。</p>
+            </article>
+            <article class="insight">
+              <h2>谨慎解释</h2>
+              <p>历史记载存佚、分类和地域覆盖并不均匀。旱灾、饥荒、作物异常等类别可能记录同一历史环境的不同侧面；总条数不等于独立事件数，相关变化也不能单独证明因果。</p>
+            </article>
+          </div>
+          <div class="method"><b>统计口径：</b>共 14 类 REACHES 编码；按 <code>year_greg_st</code> 起始公历年计一次，跨年记录不展开。分析区间为 1368—1911；文件中起始年落在 1912 的 25 条记录不参与比较。相关分析按 1368—1907 的 54 个完整十年窗计算 Pearson r。</div>
+          <p class="data-source">资料：REACHES 历史气候编码数据库（CSV 与子类代码表）；《中华帝国战争史》战事年表（1368—1911 年 936 条，其中 884 条可归入省级地区）。页面统计战事年表已收录条目，不代表历史战争的完整总数。</p>
+        </section>
+
+        <!-- 二 · 气候记录 -->
+        <section class="tabpanel" id="panel-records" role="tabpanel" aria-label="气候记录" hidden>
+          <header class="hero">
+            <p class="eyebrow">REACHES 编码索引　/　地域分布与子类释义</p>
+            <h1>一条记录如何归类</h1>
+            <p class="deck">查看所选范围的记录构成，并对照原始子类代码表。选“全国”时另附各省记录分布；选定具体省份时只统计该省记录。条数差别也反映史料留存与编码覆盖，不直接代表灾害强弱。</p>
+            <span class="hero-mark" aria-hidden="true">分类志</span>
+          </header>
+          <form class="rangebar" id="year-range" aria-label="时间范围筛选">
+            <label for="year-from">起始年 <input id="year-from" type="number" inputmode="numeric" min="1368" max="1911" placeholder="1368" aria-label="起始年"></label>
+            <label for="year-to">结束年 <input id="year-to" type="number" inputmode="numeric" min="1368" max="1911" placeholder="1911" aria-label="结束年"></label>
+            <button type="submit" class="rangebtn">应用</button>
+            <button type="button" class="rangebtn ghost" id="year-reset">返回全时段</button>
+            <span class="rangenow">当前范围 <b id="year-range-now">1368—1911</b></span>
+            <span class="rangemsg" id="year-msg" role="status" aria-live="polite"></span>
+          </form>
+          <section class="stats" aria-label="分类记录总量">
+            <article class="stat"><span class="stat-label">当前类别记录</span><strong class="stat-value" id="records-total">—</strong><span class="stat-foot">聚合后仍按原始行计数</span></article>
+            <article class="stat"><span class="stat-label">时间范围</span><strong class="stat-value" id="records-period">—</strong><span class="stat-foot">按起始公历年归入</span></article>
+            <article class="stat"><span class="stat-label">省级地区</span><strong class="stat-value"><span data-scope-label>福建省</span></strong><span class="stat-foot">地名按原始 place_provin 字段</span></article>
+            <article class="stat"><span class="stat-label">来源</span><strong class="stat-value">REACHES</strong><span class="stat-foot">历史气候编码数据库</span></article>
+          </section>
+          <section class="panel" id="province-panel" aria-labelledby="province-title">
+            <div class="panel-head">
+              <div><h2 class="panel-title" id="province-title">省级记录分布</h2><span class="panel-kicker" id="rank-description">按当前类别汇总</span></div>
+              <span class="panel-meta">全国显示记录较多的地区</span>
+            </div>
+            <div class="chart-wrap"><svg class="chart" id="province-chart" viewBox="0 0 900 600" role="img" aria-label="按省份统计的 REACHES 编码记录数"></svg></div>
+            <p class="note">0 条仅表示当前 CSV 与筛选条件下无编码记录，不表示历史上没有发生该类现象。各类别的编码体系彼此独立。</p>
+          </section>
+          <section class="panel" aria-labelledby="category-title">
+            <div class="panel-head">
+              <div><h2 class="panel-title" id="category-title">各类记录总览</h2><span class="panel-kicker" id="pie-kicker">14 类编码的记录占比，扇区角度按条数分配</span></div>
+              <span class="panel-meta">悬停扇区读条数与占比</span>
+            </div>
+            <div class="chart-wrap"><svg class="chart" id="category-pie" viewBox="0 0 980 470" role="img" aria-label="14 类 REACHES 编码记录数占比环形图"></svg></div>
+            <div class="cat-legend" id="category-legend" aria-hidden="true"></div>
+            <p class="note">占比按当前范围内的记录行计算，反映史料留存与编码覆盖的差异，不表示灾种强弱或发生频率。选「全部编码类型」时按 14 个大类计；选定某一类别时改按该类的子类编码计，颜色为同一色系的深浅。</p>
+          </section>
+          <section class="panel" aria-labelledby="code-title">
+            <div class="panel-head">
+              <div><h2 class="panel-title" id="code-title">子类编码表</h2><span class="panel-kicker">中文释义便于阅读，英文保留原始 codebook 对照</span></div>
+              <span class="panel-meta">当前范围累计条数</span>
+            </div>
+            <div class="chart-wrap">
+              <table class="rank-table">
+                <thead><tr><th scope="col">代码</th><th scope="col">中文释义</th><th scope="col">原始释义</th><th scope="col" class="num">记录数</th></tr></thead>
+                <tbody id="codebook-rows"><tr><td colspan="4" class="empty">正在载入编码…</td></tr></tbody>
+              </table>
+            </div>
+          </section>
+          <div class="method"><b>聚合说明：</b>图表按气候类别、省份、起始公历年和子类代码合并相同编码行；不会把同一地点同一年不同子类强行合并。跨年记录只归入 <code>year_greg_st</code> 所示年份，类别总数可与原 CSV 的有效时间范围行数核对。</div>
+          <p class="data-source">本页展示 14 个 REACHES CSV 的分类结构。出现频次受到报告来源、文本保存、历史地名归并与数据库编码规则影响。</p>
+        </section>
+      </main>
+    </section>
+  </div>
+
+  <script src="climate-data.js"></script>
+  <script src="climate-subcats.js"></script>
+  <script src="../data/war-prov.js"></script>
+  <script src="climate.js?v=51"></script>
+  <script>
+  /* 页内切换：两块内容同时在 DOM 里，只切显示，不跳转。
+     地址栏仍用 #chronicle / #records（旧链接与跳转壳沿用），面板 id 另加 panel- 前缀，
+     避免浏览器按 fragment 自动把面板滚到顶部。 */
+  (function(){
+    var tabs = [].slice.call(document.querySelectorAll('[data-tab]'));
+    var panels = [].slice.call(document.querySelectorAll('.tabpanel'));
+    var scroller = document.querySelector('.page');
+    var hashName = function(){
+      var name = (location.hash || '').replace('#', '');
+      return name.indexOf('panel-') === 0 ? name.slice(6) : name;
+    };
+    function show(name, keepHash){
+      var known = tabs.map(function(tab){ return tab.dataset.tab; });
+      if(known.indexOf(name) < 0) name = known[0];
+      panels.forEach(function(panel){
+        var on = panel.id === 'panel-' + name;
+        panel.hidden = !on;
+        panel.classList.toggle('on', on);
+      });
+      tabs.forEach(function(tab){
+        var on = tab.dataset.tab === name;
+        tab.classList.toggle('on', on);
+        tab.setAttribute('aria-selected', on ? 'true' : 'false');
+      });
+      if(scroller) scroller.scrollTop = 0;
+      if(keepHash){
+        try{ history.replaceState(null, '', '#' + name); }catch(e){ location.hash = name; }
+      }
+    }
+    tabs.forEach(function(tab){
+      tab.addEventListener('click', function(){ show(tab.dataset.tab, true); });
+    });
+    window.addEventListener('hashchange', function(){ show(hashName(), false); });
+    window.addEventListener('load', function(){ if(scroller) scroller.scrollTop = 0; });
+    show(hashName() || tabs[0].dataset.tab, false);
+  })();
+
+  /* 本地 file:// 不会自动打开目录里的 index.html，这里补上；线上仍是干净路径 */
+  (function(){if(location.protocol!=="file:")return;
+    document.querySelectorAll('a[href]').forEach(function(a){
+      var h=a.getAttribute("href");
+      if(!h||/^(https?:|#|javascript:|mailto:|data:)/.test(h))return;
+      if(h.charAt(h.length-1)==="/")a.setAttribute("href",h+"index.html");
+    });
+  })();
+  </script>
+</body>
+</html>

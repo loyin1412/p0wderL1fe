@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<title>烽火 · 战事</title>
+<style>
+  :root{
+    --red:#8C1C13; --red-d:#5A1410; --red-m:#A83A22; --gold:#B08D57;
+    --paper:#F6F1E6; --ink:#2A2320; --ink-l:#6B5A4A;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{height:100%}
+  body{font-family:"Source Han Serif SC","Noto Serif SC","思源宋体","STZhongsong","华文中宋","Songti SC",serif;
+    background:#0E0B09;color:var(--ink);overflow:hidden}
+
+  /* 顶部品牌：左上角，只留品牌（与气候地图页一致） */
+  .mapnav{position:absolute;top:0;left:0;right:0;z-index:520;display:flex;align-items:flex-start;gap:26px;
+    padding:16px 24px 34px;pointer-events:none;
+    background:linear-gradient(180deg,rgba(246,241,230,.94),rgba(246,241,230,.66) 58%,rgba(246,241,230,0))}
+  .mapnav a{pointer-events:auto;text-decoration:none}
+  .mapnav .brand{color:#2B1D16;font-size:21px;letter-spacing:.22em}
+  .mapnav .brand::before{content:"↖";font-size:11px;color:var(--red);margin-right:9px;vertical-align:2px}
+  .mapnav .brand small{display:block;margin:4px 0 0 21px;font-size:9px;letter-spacing:.3em;color:#8A6A45}
+
+  /* 右栏顶部导航：只列另外几个入口（本页不出现）；小字、宽字距、纯文字，
+     无边框无底色，悬停只做颜色与字距的柔和过渡；下滑时淡出 */
+  .sidenav{position:static;z-index:6;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 1.7em;
+    margin:0 0 18px;padding:0;background:none;border:0;transition:opacity .34s ease;
+    animation:navIn .36s cubic-bezier(.22,.61,.36,1) backwards}
+  .sidenav a{font-family:"Source Han Serif SC","Noto Serif SC","思源宋体","STZhongsong","华文中宋",serif;
+    font-size:11.5px;letter-spacing:.26em;color:rgba(43,29,22,.55);border:0;border-radius:0;
+    background:none;padding:2px 0;text-decoration:none;
+    transition:color .34s ease,letter-spacing .34s ease}
+  .sidenav a:hover,.sidenav a:focus-visible{background:none;color:var(--red-d);letter-spacing:.32em}
+  .sidenav a.on{background:none;border:0;color:var(--red-d)}
+  .sidenav.dim,.sidenav.fade{opacity:0;pointer-events:none}
+  /* 从首页大字进来：自右侧轻微滑入 + 淡入 */
+  @keyframes navIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.sidenav{animation:none}}
+
+  .wrap{display:flex;height:100%}
+  .maparea{position:relative;flex:1 1 66.6667%;min-width:0;background:#E8EEF1}
+
+  /* 真实底图 */
+  #amap{position:absolute;inset:0}
+  #amnote{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:999;
+    font-size:13px;letter-spacing:.14em;color:#6B5A4A;background:rgba(255,253,246,.94);
+    padding:14px 22px;line-height:2;text-align:center;display:none;white-space:pre-line}
+  #amnote.err{color:#8C1C13}
+
+  /* 战事点 / 选中星（缩放时随地图一同放大） */
+  .amk{width:10px;height:10px;border-radius:50%;background:#8C1C13;border:1.5px solid #FFF9EC;
+    box-shadow:0 0 0 2px rgba(140,28,19,.18);cursor:pointer;transition:transform .2s;
+    transform:scale(var(--mk,1));transform-origin:center;position:relative}
+  .amk:hover{transform:scale(calc(var(--mk,1)*1.4))}
+  /* 该年战事：深色点 + 细环光晕（不旋转、不脉动） */
+  .amk.hit{background:#7E170F;border-color:#FFF6EA;
+    box-shadow:0 0 0 2px rgba(126,23,15,.22),0 0 12px 2px rgba(126,23,15,.38);
+    filter:drop-shadow(0 0 3px rgba(126,23,15,.45))}
+  .amk.hit::before{content:none}
+  .amk.hit::after{content:"";position:absolute;left:50%;top:50%;width:30px;height:30px;
+    border-radius:50%;z-index:-1;pointer-events:none;
+    transform:translate(-50%,-50%) scale(var(--mk,1));
+    border:1.3px solid rgba(126,23,15,.55);
+    background:radial-gradient(circle,rgba(126,23,15,.10) 0%,rgba(126,23,15,.03) 58%,rgba(126,23,15,0) 76%)}
+  .amk.sel{width:auto;height:auto;border:0;background:none;box-shadow:none;
+    font-size:23px;line-height:1;color:#A8231A;cursor:pointer;
+    transform:scale(var(--mk,1));transform-origin:center;
+    text-shadow:0 0 5px #FFFDF6,0 0 12px rgba(255,240,232,.95),0 0 20px rgba(168,35,26,.55)}
+
+  .ybar{display:flex;align-items:baseline;gap:9px;margin-bottom:16px;padding-bottom:11px;
+    border-bottom:1px solid rgba(140,28,19,.14);flex-wrap:wrap}
+  .ybar b{font-size:19px;font-weight:400;color:var(--red-d);letter-spacing:.03em}
+  .ybar span{font-size:11.5px;letter-spacing:.2em;color:#7A5A46}
+  .ybar em{font-style:normal;font-size:10.5px;letter-spacing:.08em;color:#8C6E56;margin-left:auto}
+
+  .legend{position:absolute;right:46px;top:96px;text-align:right;font-size:12px;
+    color:#4E4038;letter-spacing:.16em;line-height:2;pointer-events:none;
+    text-shadow:0 0 9px #FFFDF6,0 0 18px #FFFDF6}
+  .legend i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--red);margin-right:7px}
+  .legend i.g{background:#2C5A38}
+  /* 全国 / 福建 切换 */
+  .cnsw{position:absolute;right:46px;top:52px;z-index:8;cursor:pointer;
+    font-size:12px;letter-spacing:.18em;padding:5px 13px;user-select:none;
+    border:1px solid rgba(44,90,56,.55);color:#2C5A38;background:rgba(255,253,246,.9);
+    box-shadow:0 2px 12px rgba(70,45,30,.08);transition:.25s}
+  .cnsw:hover{background:#F1F7EC}
+  .cnsw.on{background:#2C5A38;border-color:#2C5A38;color:#F2F7EE}
+  /* 全国层：浅绿面 / 深绿线 / 深绿点 */
+  .amk.cn{background:#2C5A38;border-color:#EAF3E4;box-shadow:0 0 0 2px rgba(44,90,56,.22)}
+  .amk.cn.hit{background:#1C4D2C;border-color:#F0F7EA;
+    box-shadow:0 0 0 2px rgba(28,77,44,.22),0 0 12px 2px rgba(28,77,44,.38);
+    filter:drop-shadow(0 0 3px rgba(28,77,44,.45))}
+  .amk.cn.hit::before{content:none}
+  .amk.cn.hit::after{border:1.3px solid rgba(28,77,44,.55);
+    background:radial-gradient(circle,rgba(28,77,44,.10) 0%,rgba(28,77,44,.03) 58%,rgba(28,77,44,0) 76%)}
+  /* 选定年份时，非本年战事淡化成面的颜色，白圈保留 */
+  .amk.dim{background:rgba(192,86,47,.34);box-shadow:none}
+  .amk.cn.dim{background:rgba(163,198,148,.55);box-shadow:none}
+  .amk.cn.sel{background:none;border:0;box-shadow:none;width:auto;height:auto;
+    color:#1C4D2C;
+    text-shadow:0 0 5px #F7FCF3,0 0 12px rgba(232,246,224,.95),0 0 20px rgba(44,90,56,.6)}
+  .res.cn .t::after{content:"全国";font-size:10px;letter-spacing:.1em;color:#2C5A38;
+    border:1px solid rgba(44,90,56,.4);padding:0 4px;margin-left:8px;vertical-align:2px}
+
+  /* 史料库 */
+  .dblib{position:fixed;inset:0;z-index:200;display:none;flex-direction:column;
+    background:linear-gradient(180deg,#FBF7EE,#F2EADA)}
+  .dblib.on{display:flex}
+  .dbhd{display:flex;align-items:center;gap:12px;padding:24px 40px 14px;
+    border-bottom:1px solid rgba(140,28,19,.14)}
+  .dbt{font-size:19px;letter-spacing:.2em;color:var(--red-d)}
+  .dbt span{font-size:12px;letter-spacing:.14em;color:#8B7761;margin-left:10px}
+  #dbq{flex:1;max-width:520px;background:transparent;border:0;
+    border-bottom:1px solid rgba(90,20,16,.3);font-family:inherit;font-size:14px;
+    padding:7px 2px;outline:none;letter-spacing:.06em;color:var(--ink)}
+  #dbq::placeholder{color:#A7947E;font-size:13px}
+  .dbhd .dpol{position:static;margin:0;flex:0 0 auto}
+  .dbx{font-size:13px;letter-spacing:.18em;color:var(--red);text-decoration:none;margin-left:auto}
+  .dbx:hover{letter-spacing:.26em}
+  .dbbody{flex:1;display:flex;min-height:0}
+  .dbfilter{flex:0 0 258px;padding:20px 26px 40px;overflow-y:auto;
+    border-right:1px solid rgba(140,28,19,.14)}
+  .dbfilter .frow{margin-bottom:14px}
+  .dbfilter .fl{width:40px;flex:0 0 40px}
+  .dbfilter .chips i{font-size:11px;padding:2px 7px}
+  .dbreset{margin-top:16px;font-size:11.5px;letter-spacing:.14em;color:#9A8369;
+    cursor:pointer;border:1px dashed rgba(140,28,19,.3);padding:4px 10px;
+    display:inline-block;transition:.25s}
+  .dbreset:hover{color:var(--red);border-color:var(--red)}
+  .dbmain{flex:1;min-width:0;overflow-y:auto;overflow-x:hidden;
+    padding:16px 42px 70px}
+  .dbit{break-inside:avoid;padding:15px 0;border-bottom:1px solid rgba(140,28,19,.1);
+    max-width:100%;overflow-wrap:break-word}
+  .dbit .h{font-size:13.5px;color:var(--red);letter-spacing:.04em}
+  .dbit .h i{font-style:normal;color:#9A8670;font-size:11px;margin-left:7px;letter-spacing:.08em}
+  .dbit .t{font-size:13px;line-height:1.95;color:#3A302A;margin-top:6px;text-align:justify;
+    word-break:break-word;overflow-wrap:anywhere}
+  .dbit .w{font-size:11px;color:#8B7761;margin-top:6px;letter-spacing:.08em;
+    word-break:break-word;overflow-wrap:anywhere}
+  .dbit .w b{font-weight:400;color:#2C5A38}
+  .dbbooks{flex:0 0 234px;padding:20px 22px 60px;overflow-y:auto;
+    border-left:1px solid rgba(140,28,19,.14);background:rgba(255,253,246,.42)}
+  .bkhead{font-size:12.5px;letter-spacing:.22em;color:#9A8369;margin-bottom:10px}
+  .bkhead span{font-size:11px;letter-spacing:.06em}
+  .bkitem{padding:7px 0;border-bottom:1px dotted rgba(140,28,19,.12);cursor:pointer;
+    font-size:12.5px;color:#3A302A;transition:.22s;display:flex;gap:8px;align-items:baseline}
+  .bkitem:hover{color:var(--red)}
+  .bkitem.on{color:var(--red)}
+  .bkitem em{font-style:normal;font-size:10.5px;color:#9A8670;margin-left:auto}
+  .bkitem.on em{color:var(--red)}
+  @media (max-width:1060px){.dbbooks{display:none}}
+
+  /* 时间轴 */
+  .tl{position:absolute;left:46px;right:46px;bottom:26px;height:96px;user-select:none;touch-action:none}
+  .tl .card{position:absolute;inset:0;background:rgba(255,253,246,.88);
+    box-shadow:0 6px 26px rgba(70,45,30,.10);backdrop-filter:blur(2px)}
+  .tl svg{position:absolute;inset:0;width:100%;height:100%;cursor:ew-resize}
+
+  /* 右侧栏 */
+  .panel{flex:0 0 33.3333%;min-width:312px;max-width:none;height:100%;background:linear-gradient(180deg,#FBF7EE,#F4ECDC);
+    border-left:1px solid rgba(140,28,19,.12);overflow-y:auto;padding:20px 20px 44px;position:relative}
+  .panel{scrollbar-width:none;-ms-overflow-style:none}
+  .panel::-webkit-scrollbar{width:0;height:0}
+
+  .searchbox{position:relative;margin-bottom:26px}
+  .searchbox input{width:100%;background:transparent;border:0;border-bottom:1px solid rgba(90,20,16,.32);
+    padding:9px 30px 11px 2px;font-family:inherit;font-size:16px;color:var(--ink);letter-spacing:.05em;outline:none}
+  .searchbox input::placeholder{color:#A7947E;font-size:14px;letter-spacing:.1em}
+  .searchbox input:focus{border-bottom-color:var(--red)}
+  .searchbox .clear{position:absolute;right:6px;top:6px;width:22px;height:22px;font-size:16px;line-height:20px;
+    text-align:center;color:#9C8974;cursor:pointer;display:none;border-radius:50%;transition:.25s}
+  .searchbox .clear:hover{color:var(--red);background:rgba(140,28,19,.08)}
+  .searchbox .clear.show{display:block}
+  .searchbox .kpol{position:absolute;right:32px;top:8px;margin:0;padding:2px 6px}
+  .searchbox input{padding-right:76px}
+
+  /* 搜索模式 / 筛选 */
+  .modes{display:flex;align-items:center;gap:10px;margin:-8px 0 14px;font-size:12px;
+    letter-spacing:.18em;color:#8B7761}
+  .modes .m{cursor:pointer;padding:3px 10px;border:1px solid rgba(140,28,19,.22);
+    border-radius:2px;transition:.25s}
+  .modes .m.on{background:var(--red);border-color:var(--red);color:#FFF6E8}
+  .filters{margin:0 0 22px;padding:2px 0 4px 12px;border-left:1px solid rgba(140,28,19,.16)}
+  .frow{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:12px;letter-spacing:.12em}
+  .frow .fl{color:#9A8369;width:34px;flex:0 0 34px}
+  .chips{display:flex;gap:6px}
+  .chips i{font-style:normal;cursor:pointer;padding:2px 9px;border:1px solid rgba(140,28,19,.2);
+    color:#8B7761;transition:.25s;font-size:11.5px}
+  .chips i.on{background:rgba(140,28,19,.9);border-color:rgba(140,28,19,.9);color:#FFF6E8}
+  .frow select{flex:1;min-width:0;background:transparent;border:0;border-bottom:1px solid rgba(90,20,16,.28);
+    font-family:inherit;font-size:12.5px;color:var(--ink);padding:3px 2px;outline:none;letter-spacing:.08em}
+  .pol{flex:0 0 auto;margin-left:auto;font-size:10.5px;letter-spacing:.06em;color:#9A8369;
+    cursor:pointer;border:1px dashed rgba(140,28,19,.3);padding:1px 6px;transition:.25s;white-space:nowrap}
+  .pol.on{background:rgba(140,28,19,.9);border-color:rgba(140,28,19,.9);color:#FFF6E8}
+  .ampin{width:12px;height:12px;border-radius:50%;background:#1E6FB8;border:2px solid #FFF;
+    box-shadow:0 0 0 2px rgba(30,111,184,.28)}
+
+  .ins{font-size:12.5px;color:#8B7761;letter-spacing:.12em;line-height:2.15;margin-bottom:26px;
+    padding-left:12px;border-left:1px solid rgba(140,28,19,.16)}
+  .ins b{color:var(--red);font-weight:400}
+  .secTitle{font-size:12.5px;letter-spacing:.24em;color:#9A8369;margin:0 0 14px}
+
+  .res{padding:11px 0 11px 13px;border-left:1px solid rgba(140,28,19,.16);cursor:pointer;
+    transition:.28s;margin-bottom:2px}
+  .res:hover{border-left-color:var(--red);background:rgba(140,28,19,.045)}
+  .res.on{border-left-color:var(--red);background:rgba(140,28,19,.075)}
+  .res .t{font-size:16px;letter-spacing:.03em;color:var(--ink)}
+  .res .m{font-size:11.5px;color:#8B7761;letter-spacing:.1em;margin-top:3px;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  .detail h2{font-size:23px;font-weight:400;color:var(--red-d);letter-spacing:.04em;line-height:1.5}
+  .detail .sub{font-size:12px;letter-spacing:.14em;color:#8B7761;margin-top:10px;line-height:1.95}
+  .detail .sub div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .rule{height:1px;background:linear-gradient(90deg,rgba(140,28,19,.3),transparent);margin:20px 0}
+  .rec{margin-bottom:20px}
+  .rec .bk{font-size:13px;color:var(--red);letter-spacing:.06em}
+  .rec .jn{font-size:11px;color:#9A8670;margin-left:6px;letter-spacing:.1em}
+  .rec .tx{font-size:14px;line-height:2.05;color:#3A302A;margin-top:8px;text-align:justify}
+  .empty{font-size:13.5px;color:#8B7761;letter-spacing:.1em;line-height:2}
+  .loading{position:fixed;inset:0;background:#0E0B09;color:#C9A57A;display:flex;align-items:center;
+    justify-content:center;letter-spacing:.4em;font-size:14px;z-index:2000;transition:opacity .8s}
+</style>
+</head>
+<body>
+<div class="loading" id="load">舆　图　加　载　中</div>
+
+<div class="wrap">
+  <section class="maparea">
+    <div id="amap"></div>
+    <nav class="mapnav" aria-label="主导航">
+      <a class="brand" href="../../index.html">烽火诸生<small>兵事与气候志</small></a>
+    </nav>
+    <div id="amnote"></div>
+    <div class="cnsw" id="cnSw">全国 · 府州</div>
+    <div class="legend"><div><i></i>战役</div><div><i class="g"></i>境外战场</div><div>← → 键 · 或拖动下方时间轴</div></div>
+    <div class="tl"><div class="card"></div><svg id="tl" viewBox="0 0 1000 96" preserveAspectRatio="none"></svg></div>
+  </section>
+
+  <aside class="panel" id="panel">
+    <div class="sidenav" id="nav">
+      <!-- 只列另外几个入口：本页（战事）不在导航里重复 -->
+      <a href="../../l1fe/">诸生</a>
+      <a href="../">烽火</a>
+      <a href="../climate/">气候</a>
+    </div>
+    <div class="ybar"><b id="bigYear">1279</b><span id="bigReign">元 · 至元十六年</span><em id="bigCount"></em></div>
+    <div class="searchbox">
+      <input id="q" placeholder="战役 / 府名 / 今地名 / 年份" autocomplete="off">
+      <span class="pol kpol" data-p="kw" title="关键词是否排除">含</span>
+      <span class="clear" id="clr">×</span>
+    </div>
+    <div class="modes">
+      <span class="m on" data-mode="gu">古</span>
+      <span class="m" data-mode="jin">今</span>
+    </div>
+    <div class="filters" id="filters">
+      <div class="frow"><span class="fl">朝代</span>
+        <div class="chips" id="dyn"><i data-v="元">元</i><i data-v="明">明</i><i data-v="清">清</i></div>
+        <span class="pol" data-p="dyn">含</span>
+      </div>
+      <div class="frow"><span class="fl">府州</span>
+        <select id="fu"><option value="">全部府州</option></select>
+        <span class="pol" data-p="fu">含</span>
+      </div>
+      <div class="frow"><span class="fl">文献</span>
+        <select id="lit">
+          <option value="">全部</option>
+          <option value="正史">正史</option>
+          <option value="方志">方志</option>
+          <option value="编年">编年 / 本末</option>
+          <option value="其他">其他</option>
+          <option value="无">无</option>
+        </select>
+        <span class="pol" data-p="lit">含</span>
+      </div>
+      <div class="frow"><span class="fl">逻辑</span>
+        <div class="chips" id="logic"><i class="on" data-v="AND">且</i><i data-v="OR">或</i></div>
+      </div>
+    </div>
+    <div id="content"></div>
+  </aside>
+</div>
+
+<section class="dblib" id="db">
+  <div class="dbhd">
+    <div class="dbt">史料库<span id="dbn"></span></div>
+    <input id="dbq" placeholder="书名 / 卷次 / 战役 / 地点 / 原文关键词" autocomplete="off">
+    <span class="pol dpol" id="dbkwpol" data-p="kw">含</span>
+    <a class="dbx" href="./">返回地图</a>
+  </div>
+  <div class="dbbody">
+    <aside class="dbfilter">
+      <div class="frow"><span class="fl">书名</span>
+        <select id="dbbook"><option value="">全部书目</option></select>
+      </div>
+      <div class="frow"><span class="fl">文献</span>
+        <select id="dblit">
+          <option value="">全部</option>
+          <option value="正史">正史</option>
+          <option value="方志">方志</option>
+          <option value="编年">编年 / 本末</option>
+          <option value="其他">其他</option>
+        </select>
+        <span class="pol dpol" data-p="lit">含</span>
+      </div>
+      <div class="frow"><span class="fl">层级</span>
+        <div class="chips" id="dblv"><i data-v="A">A 一手</i><i data-v="B">B 转引</i></div>
+        <span class="pol dpol" data-p="lv">含</span>
+      </div>
+      <div class="frow"><span class="fl">逻辑</span>
+        <div class="chips" id="dblogic"><i class="on" data-v="AND">且</i><i data-v="OR">或</i></div>
+      </div>
+      <div class="dbreset" id="dbreset">清空筛选</div>
+    </aside>
+    <div class="dbmain" id="dbmain"></div>
+    <aside class="dbbooks">
+      <div class="bkhead">书目<span id="dbbkn"></span></div>
+      <div id="dbbklist"></div>
+    </aside>
+  </div>
+</section>
+
+<script src="../data/now.js?v=23"></script>
+<script src="../data/prov.js?v=25"></script>
+<script src="../data/geo.js?v=23"></script>
+<script src="../data/battles.js?v=27"></script>
+<script>
+window.addEventListener("error",e=>{const l=document.getElementById("load");
+  if(l){l.style.opacity=1;l.textContent="脚本出错："+(e.message||"未知")}});
+const $=s=>document.querySelector(s);
+const N=window.NOWGEO,GEO=window.GEO,BT=window.BATTLES;
+const Y0=1279,Y1=1911;
+let year=Y0,allWars=true,sel=null,selId=null;
+/* 一场战事持续到哪一年：福建库有起止年月（sd/ed），全国库只有起始年。
+   跨年的战事，在经过的每一年都要能看到点位，不能只在首年亮一次。 */
+function bYears(b){
+  if(b&&b._y0!=null)return [b._y0,b._y1];
+  if(!b)return [0,0];
+  const sy=/^\d{4}/.test(String(b.sd||""))?+String(b.sd).slice(0,4):(+b.y||0);
+  let y0=Math.min(+b.y||sy||0,sy||+b.y||0), y1=Math.max(+b.y||0,sy||0);
+  const ey=/^\d{4}/.test(String(b.ed||""))?+String(b.ed).slice(0,4):0;
+  if(ey)y1=Math.max(y1,ey);
+  if(b.duration)y1=Math.max(y1,y0+Math.max(0,Math.round(+b.duration)-1));
+  if(b.end&&isFinite(+b.end))y1=Math.max(y1,+b.end);
+  if(y1<y0)y1=y0;
+  b._y0=y0;b._y1=y1;
+  return [y0,y1];
+}
+/* 该年是否有这场战事（含跨年区段） */
+function bOn(b,y){const r=bYears(b);return y>=r[0]&&y<=r[1]}
+/* 年段写法：跨年写「起—止」，单年只写年份 */
+function bSpan(b){const r=bYears(b);return r[1]>r[0]?r[0]+"—"+r[1]:String(r[0])}
+
+/* ================= 高德底图 ================= */
+const AMKEY="7b3fe1c3783f81c93d66732149a5b8b1",AMSEC="53b1cdb81c847b39b45cc345b7051108";
+let amap=null,amReady=false;
+const fjs=[],mks=[],markById={},ALLPICK=new Set();
+
+/* ================= 全国层（按需加载） ================= */
+const CNF=[],CNB=[],CNM=[],CNBASE=[];
+let cnMode=false,cnLoading=false,cnSel=null;
+function loadCN(cb){
+  if(window.GEOCN&&window.BATTLESCN){buildCN();cb&&cb();return}
+  if(cnLoading){setTimeout(()=>loadCN(cb),250);return}
+  cnLoading=true;
+  const a=document.createElement("script");
+  a.src="../data/geo_cn.js?v=24";
+  a.onload=()=>{
+    const b=document.createElement("script");
+    b.src="../data/battles_cn.js?v=24";
+    b.onload=()=>{cnLoading=false;buildCN();cb&&cb()};
+    b.onerror=()=>{cnLoading=false};document.head.appendChild(b)};
+  a.onerror=()=>{cnLoading=false};
+  document.head.appendChild(a);
+}
+function buildCN(){
+  if(CNF.length)return;
+  (window.GEOCN||[]).forEach(f=>CNF.push({b:f.b,e:f.e,r:f.r,on:false,pl:null}));
+  (window.BATTLESCN||[]).forEach((b,i)=>{
+    const mk=new AMap.Marker({position:w2g(b.x,b.y2),anchor:"center",zIndex:110,
+      content:'<div class="amk cn"></div>',title:b.n+" · "+b.y});
+    mk.on("click",()=>cnDetail(b,i));
+    CNB.push(b);CNM.push({mk:mk,y:b.y,st:"",i:i});
+  });
+}
+/* 全国底色：无府州记录的新疆、西藏也铺一层浅绿 */
+function cnBase(){
+  if(CNBASE.length)return;
+  (window.PROV&&window.PROV.features||[]).forEach(f=>{
+    const g=f.geometry;if(!g)return;
+    (g.type==="Polygon"?[g.coordinates]:g.coordinates).forEach(rings=>{
+      rings.forEach(ring=>{
+        if(ring.length<3)return;
+        CNBASE.push(new AMap.Polygon({path:ring.map(q=>w2g(q[0],q[1])),
+          fillColor:"#DCEBD2",fillOpacity:.24,strokeColor:"#B7CEA9",
+          strokeWeight:.6,strokeOpacity:.5,zIndex:8}));
+      });
+    });
+  });
+}
+function cnPolys(f){
+  if(!f.pl)f.pl=f.r.map(ring=>new AMap.Polygon({path:ring.map(q=>w2g(q[0],q[1])),
+    fillColor:"#BFD9B2",fillOpacity:.34,strokeColor:"#2C5A38",strokeWeight:.85,
+    strokeOpacity:.7,zIndex:12}));
+  return f.pl;
+}
+function paintCN(){
+  if(!cnMode||!amap)return;
+  cnBase();
+  CNBASE.forEach(p=>{if(!p.getMap())p.setMap(amap)});
+  const y=allWars?1911:year;
+  CNF.forEach(f=>{
+    const on=f.b<=y&&y<=f.e;
+    if(on===f.on)return;
+    f.on=on;
+    if(on)cnPolys(f).forEach(p=>p.setMap(amap));
+    else if(f.pl)f.pl.forEach(p=>p.setMap(null));
+  });
+  CNM.forEach(o=>{
+    if(!o.mk.getMap())o.mk.setMap(amap);
+    const isSel=o.i===cnSel;
+    const hit=!allWars&&bOn(CNB[o.i],year)&&!isSel;
+    const dim=!hit&&!isSel&&!allWars;
+    const st=(isSel?"s":"")+(hit?"h":"")+(dim?"d":"");
+    if(st!==o.st){o.st=st;
+      o.mk.setContent('<div class="amk cn'+(isSel?" sel":"")+(hit?" hit":"")+(dim?" dim":"")+'">'+(isSel?"★":"")+'</div>');
+      o.mk.setzIndex(isSel?150:(hit?135:110))}
+  });
+}
+function cnOff(){
+  CNBASE.forEach(p=>p.setMap(null));
+  CNF.forEach(f=>{if(f.pl)f.pl.forEach(p=>p.setMap(null));f.on=false});
+  CNM.forEach(o=>{o.mk.setMap(null);o.st=""});
+  cnSel=null;
+}
+
+/* 战事点为 WGS84，高德为 GCJ-02，需做偏移 */
+const AM_PI=Math.PI,AM_A=6378245,AM_EE=0.00669342162296594323;
+function amDLat(x,y){
+  let r=-100+2*x+3*y+.2*y*y+.1*x*y+.2*Math.sqrt(Math.abs(x));
+  r+=(20*Math.sin(6*x*AM_PI)+20*Math.sin(2*x*AM_PI))*2/3;
+  r+=(20*Math.sin(y*AM_PI)+40*Math.sin(y/3*AM_PI))*2/3;
+  r+=(160*Math.sin(y/12*AM_PI)+320*Math.sin(y*AM_PI/30))*2/3;
+  return r}
+function amDLng(x,y){
+  let r=300+x+2*y+.1*x*x+.1*x*y+.1*Math.sqrt(Math.abs(x));
+  r+=(20*Math.sin(6*x*AM_PI)+20*Math.sin(2*x*AM_PI))*2/3;
+  r+=(20*Math.sin(x*AM_PI)+40*Math.sin(x/3*AM_PI))*2/3;
+  r+=(150*Math.sin(x/12*AM_PI)+300*Math.sin(x/30*AM_PI))*2/3;
+  return r}
+function w2g(lng,lat){
+  if(lng<72.004||lng>137.8347||lat<.8296||lat>55.8271)return [lng,lat];
+  const dLat=amDLat(lng-105,lat-35),dLng=amDLng(lng-105,lat-35);
+  const rl=lat/180*AM_PI;let m=Math.sin(rl);m=1-AM_EE*m*m;
+  const sm=Math.sqrt(m);
+  return [lng+dLng*180/(AM_A/sm*Math.cos(rl)*AM_PI),
+          lat+dLat*180/(AM_A*(1-AM_EE)/(m*sm)*AM_PI)];
+}
+
+/* 点是否落在闽境（用于筛掉外省府界） */
+function inring(x,y,r){let t=false;for(let i=0,j=r.length-1;i<r.length;j=i++){
+  const xi=r[i][0],yi=r[i][1],xj=r[j][0],yj=r[j][1];
+  if(((yi>y)!==(yj>y))&&(x<(xj-xi)*(y-yi)/((yj-yi)||1e-12)+xi))t=!t}return t}
+
+function amFail(msg){
+  const n=$("#amnote");
+  n.style.display="block";n.classList.add("err");
+  n.textContent="底图不可用："+msg+"\n请确认高德 Key 的域名白名单含 localhost，或检查网络。";
+  const l=$("#load");if(l){l.style.opacity=0;setTimeout(()=>l.remove(),700)}
+}
+
+const LBL_STYLE={
+  color:"#FFFFFF",fontSize:"15px",
+  fontFamily:'"幼圆","YouYuan","PingFang SC","Microsoft YaHei",sans-serif',
+  fontWeight:"700",
+  background:"transparent",border:"none",padding:"0 2px",whiteSpace:"nowrap",
+  letterSpacing:"2px",
+  textShadow:"0 0 2px rgba(0,0,0,.95),0 0 4px rgba(0,0,0,.6)"
+};
+
+function initMap(){
+  if(!window.AMap)return amFail("脚本未就绪");
+  amap=new AMap.Map("amap",{zoom:7,center:[118.15,26.0],viewMode:"2D",zooms:[4,19],
+    showLabel:false,mapStyle:"amap://styles/fresh"});
+  buildLayer();
+  amap.on("zoomchange",syncMarkScale);
+  amap.on("zoomend",syncMarkScale);
+  amap.on("complete",()=>{
+    if(amReady)return;
+    amReady=true;
+    const l=$("#load");if(l){l.style.opacity=0;setTimeout(()=>l.remove(),700)}
+    syncMarkScale();
+    paint();
+  });
+}
+
+function buildLayer(){
+  /* 闽境环 */
+  const NR=[];
+  N.features.forEach(f=>{
+    const ps=f.geometry.type==="Polygon"?[f.geometry.coordinates]:f.geometry.coordinates;
+    ps.forEach(p=>NR.push(p[0]));
+  });
+
+  /* 历史府界（只保留中心在闽境者）
+     一个府常含多个环（本岛 + 离岛），逐环单独成面，避免高德把多环串成一个怪形 */
+  const chg=[];
+  GEO.features.forEach(f=>{
+    const pr=f.properties,r0=f.geometry.coordinates[0];
+    let sx=0,sy=0;r0.forEach(q=>{sx+=q[0];sy+=q[1]});sx/=r0.length;sy/=r0.length;
+    if(!NR.some(r=>inring(sx,sy,r)))return;
+
+    const polys=f.geometry.coordinates.map((ring,i)=>{
+      const p=new AMap.Polygon({path:ring.map(q=>w2g(q[0],q[1])),
+        fillColor:"#9E3B22",fillOpacity:.34,
+        strokeColor:"#6B1A10",strokeWeight:i===0?1.2:.9,strokeOpacity:.9,zIndex:20});
+      p.on("mouseover",()=>p.setOptions({fillOpacity:.48}));
+      p.on("mouseout",()=>p.setOptions({fillOpacity:.34}));
+      p.on("click",()=>showFu(pr.n));
+      return p;
+    });
+
+    const txt=new AMap.Text({text:(pr.n||"").replace(/府$|州$|路$/,""),
+      position:w2g(sx,sy),anchor:"center",zIndex:60,style:LBL_STYLE});
+    txt.on("click",()=>showFu(pr.n));
+
+    fjs.push({polys:polys,txt:txt,b:+pr.b,e:+pr.e,on:false,name:(pr.n||"").replace(/府$|州$|路$/,"")});
+    chg.push({b:+pr.b,e:+pr.e,name:(pr.n||"").replace(/府$|州$|路$/,""),rings:f.geometry.coordinates});
+  });
+
+  /* 给每场战事判定当时所属府州 */
+  BT.forEach(b=>{
+    const hit=chg.find(o=>o.b<=b.y&&b.y<=o.e&&o.rings.some(r=>inring(b.x,b.y2,r)));
+    b.fu=hit?hit.name:"境外";
+    /* 战场是否落在今闽界之外：界外者在图上画深绿点，与全国层同色 */
+    b.out=!NR.some(r=>inring(b.x,b.y2,r));
+  });
+
+  /* 全部战事视图：府州一律以 1911 年（清末）疆界为准，避免历代疆界叠压、又不留空档 */
+  fjs.forEach(o=>{if(o.b<=1911&&1911<=o.e)ALLPICK.add(o)});
+  if(curKw||hasFilter())runSearch();else renderYear();
+
+  /* 战事点 */
+  BT.forEach(b=>{
+    const mk=new AMap.Marker({position:w2g(b.x,b.y2),anchor:"center",
+      content:'<div class="amk'+(b.out?" cn":"")+'"></div>',title:b.n+" · "+b.y,zIndex:120});
+    mk.on("click",()=>pick(b));
+    const o={mk:mk,b:b,y:b.y,id:b.id,on:false,st:"",out:!!b.out};
+    mks.push(o);markById[b.id]=o;
+  });
+
+  /* 府州筛选下拉 */
+  const fus=[...new Set(BT.map(b=>b.fu))].filter(v=>v&&v!=="境外").sort();
+  $("#fu").innerHTML='<option value="">全部府州</option>'+
+    fus.map(v=>`<option value="${v}">${v}</option>`).join("")+
+    '<option value="境外">境外</option>';
+
+  paint();
+}
+
+function syncMarkScale(){
+  if(!amap)return;
+  const z=amap.getZoom();
+  const s=Math.min(2.6,Math.max(1,1+(z-7)*0.17));
+  /* 府州名到 10 级以上才显示，避免全国视角糊成一片 */
+  const showLabel=z>=6.5;
+  fjs.forEach(o=>{if(o.txt)o.txt.setMap(o.on&&showLabel?amap:null)});
+  $("#amap").style.setProperty("--mk",s.toFixed(2));
+}
+
+function loadAMap(){
+  window._AMapSecurityConfig={securityJsCode:AMSEC};
+  const s=document.createElement("script");
+  s.src="https://webapi.amap.com/maps?v=2.0&key="+AMKEY;
+  s.onload=()=>{try{initMap()}catch(e){amFail(e.message||"初始化失败")}};
+  s.onerror=()=>amFail("脚本加载失败");
+  document.head.appendChild(s);
+  setTimeout(()=>{if(!amReady){amReady=true;
+    const l=$("#load");if(l){l.style.opacity=0;setTimeout(()=>l.remove(),700)}}},9000);
+}
+
+/* ================= 年份绘制 ================= */
+function paint(){
+  let n=0;
+  fjs.forEach(o=>{
+    const on=allWars?ALLPICK.has(o):(o.b<=year&&year<=o.e);
+    if(on!==o.on){
+      o.on=on;
+      o.polys.forEach(p=>p.setMap(on?amap:null));
+      o.txt.setMap(on&&amap.getZoom()>=6.5?amap:null);
+    }
+    if(on)n++;
+  });
+  mks.forEach(o=>{
+    if(!o.mk.getMap())o.mk.setMap(amap);
+    const isSel=o.id===selId;
+    /* 跨年战事在它经过的每一年都算「本年」，不是只在首年亮 */
+    const hit=!allWars&&bOn(o.b,year)&&!isSel;
+    const dim=!hit&&!isSel&&!allWars;
+    const st=(hit?"h":"")+(isSel?"s":"")+(dim?"d":"");
+    if(st!==o.st){
+      o.st=st;
+      o.mk.setContent('<div class="amk'+(o.out?" cn":"")+(isSel?" sel":"")+(hit?" hit":"")+(dim?" dim":"")+'">'+(isSel?"★":"")+'</div>');
+      o.mk.setzIndex(isSel?150:(hit?135:120));
+    }
+  });
+  $("#bigYear").textContent=allWars?"1279—1911":year;
+  $("#bigReign").textContent=allWars?"元 · 明 · 清":reign(year);
+  $("#bigCount").textContent=n+" 个府州 · "+(allWars?BT.length:BT.filter(b=>bOn(b,year)).length)+" 场战事"
+    +(cnMode?"　全国 "+CNB.length+" 场":"");
+  drawTL();
+  paintCN();
+}
+
+/* ---------- 年号 ---------- */
+function cn(n){const d="〇一二三四五六七八九";if(n<=10)return n===10?"十":d[n];
+  if(n<20)return "十"+d[n-10];return d[Math.floor(n/10)]+"十"+(n%10?d[n%10]:"")}
+const R=[[1264,1294,"元 · 至元"],[1295,1296,"元 · 元贞"],[1297,1307,"元 · 大德"],
+  [1308,1311,"元 · 至大"],[1312,1313,"元 · 皇庆"],[1314,1320,"元 · 延祐"],
+  [1321,1323,"元 · 至治"],[1324,1327,"元 · 泰定"],[1328,1328,"元 · 致和"],
+  [1329,1330,"元 · 天历"],[1330,1332,"元 · 至顺"],[1333,1333,"元 · 元统"],
+  [1335,1340,"元 · 后至元"],[1341,1367,"元 · 至正"],
+  [1368,1398,"明 · 洪武"],[1399,1402,"明 · 建文"],[1403,1424,"明 · 永乐"],
+  [1425,1425,"明 · 洪熙"],[1426,1435,"明 · 宣德"],[1436,1449,"明 · 正统"],
+  [1450,1456,"明 · 景泰"],[1457,1464,"明 · 天顺"],[1465,1487,"明 · 成化"],
+  [1488,1505,"明 · 弘治"],[1506,1521,"明 · 正德"],[1522,1566,"明 · 嘉靖"],
+  [1567,1572,"明 · 隆庆"],[1573,1620,"明 · 万历"],[1621,1627,"明 · 天启"],
+  [1628,1644,"明 · 崇祯"],[1644,1661,"清 · 顺治"],[1662,1722,"清 · 康熙"],
+  [1723,1735,"清 · 雍正"],[1736,1795,"清 · 乾隆"],[1796,1820,"清 · 嘉庆"],
+  [1821,1850,"清 · 道光"],[1851,1861,"清 · 咸丰"],[1862,1874,"清 · 同治"],
+  [1875,1908,"清 · 光绪"],[1909,1911,"清 · 宣统"]];
+function reign(y){for(const r of R)if(y>=r[0]&&y<=r[1])return r[2]+cn(y-r[0]+1)+"年";return ""}
+
+/* ---------- 时间轴 ---------- */
+const TLW=1000,TX0=34,TX1=966;
+const tx=y=>TX0+(y-Y0)/(Y1-Y0)*(TX1-TX0);
+const yOf=x=>Math.round(Y0+(x-TX0)/(TX1-TX0)*(Y1-Y0));
+function drawTL(){
+  const CN=cnMode&&window.BATTLESCN;
+  let s="";
+  const segs=[[1279,1368,"#8C2A18","元"],[1368,1644,"#B04A26","明"],[1644,1911,"#C9793F","清"]];
+  segs.forEach(([a,b,c,nm])=>{
+    const x1=tx(a),x2=tx(b);
+    s+=`<rect x="${x1}" y="27" width="${x2-x1}" height="13" fill="${c}"/>`;
+    s+=`<text x="${(x1+x2)/2}" y="37" font-size="11.5" fill="#FFF7E8" text-anchor="middle" letter-spacing="5">${nm}</text>`;
+  });
+  /* 府州建置年刻度：全国 1720 个府州的设置年去重后有 295 个，会糊成一片，故全国模式不画 */
+  const chg=new Set();
+  if(!CN&&GEO&&GEO.features){
+    GEO.features.forEach(f=>{if(f.properties.b>=Y0)chg.add(f.properties.b)});
+  }
+  chg.forEach(y=>{const x=tx(y);
+    s+=`<line x1="${x.toFixed(1)}" y1="40" x2="${x.toFixed(1)}" y2="46" stroke="#7A5A46" stroke-width=".8" opacity=".55"/>`});
+  /* 战事刻度：福建 68 场（深红）↔ 全国 299 场（深绿，线更细更淡） */
+  const src=CN?window.BATTLESCN:BT;
+  const ink=CN?"#2C5A38":"#8C1C13";
+  src.forEach(b=>{if(!b.y)return;const x=tx(b.y);
+    s+=`<line x1="${x.toFixed(1)}" y1="17" x2="${x.toFixed(1)}" y2="27" stroke="${ink}"
+      stroke-width="${CN?1:1.5}" opacity="${CN?.34:.55}"/>`});
+  [1280,1350,1400,1450,1500,1550,1600,1650,1700,1750,1800,1850,1900].forEach(y=>{
+    s+=`<text x="${tx(y)}" y="64" font-size="11" fill="#8A7660" text-anchor="middle">${y}</text>`});
+  const hx=tx(year);
+  if(!allWars){
+    s+=`<line x1="${hx.toFixed(1)}" y1="12" x2="${hx.toFixed(1)}" y2="70" stroke="#5A1410" stroke-width="1.6" opacity=".5"/>`;
+    s+=`<circle cx="${hx.toFixed(1)}" cy="33" r="7" fill="#FFFDF6" stroke="#8C1C13" stroke-width="2"/>`;
+  }
+  $("#tl").innerHTML=s;
+}
+(function tlDrag(){
+  const el=$("#tl");let down=false;
+  const toYear=e=>{
+    const r=el.getBoundingClientRect();
+    const x=(e.clientX-r.left)/r.width*TLW;
+    jump(yOf(Math.min(TX1,Math.max(TX0,x))));
+  };
+  el.addEventListener("pointerdown",e=>{down=true;el.setPointerCapture(e.pointerId);toYear(e)});
+  el.addEventListener("pointermove",e=>{if(down)toYear(e)});
+  el.addEventListener("pointerup",()=>{down=false});
+  el.addEventListener("pointercancel",()=>{down=false});
+})();
+
+/* ---------- 键盘：← → 切年 ---------- */
+window.addEventListener("keydown",e=>{
+  const t=document.activeElement&&document.activeElement.tagName;
+  if(t==="INPUT"||t==="TEXTAREA")return;
+  if(e.key!=="ArrowLeft"&&e.key!=="ArrowRight")return;
+  e.preventDefault();
+  clearSel();
+  const step=e.shiftKey?10:1;
+  jump(year+(e.key==="ArrowRight"?step:-step));
+});
+
+/* ================= 右侧 ================= */
+const elYear=$("#content");
+function jump(y,silent){
+  const prev=year;
+  allWars=false;
+  year=Math.min(Y1,Math.max(Y0,y));
+  if(year!==prev){if(sel)clearSel();cnSel=null}
+  paint();
+  if(!silent){sel?renderDetail(sel):renderYear()}
+}
+function resetMark(id){
+  const o=markById[id];if(!o)return;
+  o.st="";o.mk.setContent('<div class="amk'+(o.out?" cn":"")+'"></div>');o.mk.setzIndex(120);
+}
+function clearSel(){
+  if(sel&&curKw===sel.n){$("#q").value="";curKw="";$("#clr").classList.remove("show")}
+  if(selId)resetMark(selId);
+  selId=null;sel=null;
+  if(cnSel!==null){cnSel=null}
+  if(amReady)paint();
+}
+function pick(b){
+  if(selId&&selId!==b.id)resetMark(selId);
+  cnSel=null;
+  sel=b;year=b.y;allWars=false;selId=b.id;
+  const o=markById[b.id];
+  if(o&&amReady)amap.setZoomAndCenter(Math.max(amap.getZoom(),9),o.mk.getPosition());
+  paint();
+  renderDetail(b);
+  $("#q").value=b.n;curKw=b.n;$("#clr").classList.add("show");
+  $("#panel").scrollTo({top:0,behavior:"smooth"});
+}
+function fmtDate(s){
+  const m=String(s||"").split("-").map(v=>parseInt(v,10)||0);
+  if(m.length<2||!m[0])return "";
+  return m[1]?`${m[0]}年${m[1]}月`:`${m[0]}年`;
+}
+function renderDetail(b){
+  const dyn=b.d||"",re=(b.re||"").replace(new RegExp("^"+dyn+"\\s*"),"");
+  const d1=fmtDate(b.sd),d2=fmtDate(b.ed);
+  const dates=d1?(d2&&d2!==d1?`${d1} 至 ${d2}`:d1):(d2?d2:"");
+  elYear.innerHTML=`<div class="detail">
+    <h2>${b.n}</h2>
+    <div class="sub">
+      <div>${dyn}${re?" · "+re:""}</div>
+      ${dates?`<div>${dates}</div>`:""}
+      <div>历属 ${b.fu||"—"}　今属 ${b.nc||"—"}${b.nd?" · "+b.nd:""}</div>
+      <div>共收 ${b.c} 条</div>
+    </div>
+    <div class="rule"></div>
+    ${b.r.length?b.r.map(r=>`<div class="rec"><div><span class="bk">《${r.b}》</span><span class="jn">${r.j}</span></div>
+      <div class="tx">${r.t}</div></div>`).join(""):'<div class="empty">此役暂无逐条史料。</div>'}
+  </div>`;
+}
+function cnNote(){
+  return cnMode?'<div class="ins">全国视野：<b>文献仅覆盖福建</b>；全国战事可按战役名 / 地名检索，条目无文献正文。</div>':"";
+}
+function cnDetail(b,idx){
+  if(sel)clearSel();
+  cnSel=(typeof idx==="number")?idx:CNB.indexOf(b);
+  allWars=false;year=b.y;
+  const o=CNM[cnSel];
+  paint();
+  if(o&&amReady)amap.setZoomAndCenter(Math.max(amap.getZoom(),9),o.mk.getPosition());
+  elYear.innerHTML=`<div class="detail">
+    <h2>${b.n}</h2>
+    <div class="sub">
+      <div>${b.d}${b.re?" · "+b.re:""}</div>
+      <div>${b.y} 年</div>
+      <div>全国战事 · 文献仅福建有</div>
+    </div>
+    <div class="rule"></div>
+    <div class="empty">此役位于福建之外，本库暂无逐条文献；福建 ${BT.length} 场战事附有地方志原文。</div>
+  </div>`;
+  $("#panel").scrollTo({top:0,behavior:"smooth"});
+}
+function renderYear(){
+  if(allWars){renderAll();return}
+  /* 跨年的战事在该年也要列出来，不能只在首年出现 */
+  const arr=BT.filter(b=>bOn(b,year));
+  elYear.innerHTML=cnNote()+`<div class="ins">时间轴 <b>1279—1911</b>，可拖可点，也可按 <b>← →</b> 键（Shift 加速）。<br>
+    “古”检索战役并支持朝代 / 府州 / 文献筛选；点图上府州可看该府全部战事。</div>
+    <div class="secTitle">${year} 年 · 战事 ${arr.length} 场</div>
+    ${arr.length?arr.map(b=>`<div class="res" data-id="${b.id}"><div class="t">${b.n}</div>
+      <div class="m">${bSpan(b)} · ${b.d} · ${b.fu||""} · ${b.c} 条 · ${b.nc||""}</div></div>`).join(""):
+      `<div class="empty">此年无战事。可在时间轴上寻找长刻，或检索地名。</div>`}`;
+  bindRes();
+}
+function renderAll(){
+  const arr=BT.slice().sort((a,b)=>a.y-b.y);
+  elYear.innerHTML=cnNote()+`<div class="ins">时间轴 <b>1279—1911</b>，拖动或按 <b>← →</b>（Shift 加速）可逐年细看；下图先呈现全部战事，点任一点查看史料。<br>
+    战场在闽界之外的 ${BT.filter(b=>b.out).length} 场以<b>深绿点</b>表示，文献仍可查看。</div>
+    <div class="secTitle">1279—1911 · 全部战事 ${arr.length} 场</div>
+    ${arr.map(b=>`<div class="res" data-id="${b.id}"><div class="t">${b.n}</div>
+      <div class="m">${bSpan(b)} · ${b.d} · ${b.fu||""} · ${b.c} 条 · ${b.nc||""}</div></div>`).join("")}`;
+  bindRes();
+}
+function bindRes(){
+  elYear.querySelectorAll(".res").forEach(el=>el.onclick=()=>{
+    if(el.dataset.cn!==undefined){cnDetail(CNB[+el.dataset.cn]);return}
+    const b=BT.find(x=>x.id===el.dataset.id);pick(b);
+  });
+}
+function cnHit(b,k){
+  return b.n.includes(k)||b.d.includes(k)||(b.re&&b.re.includes(k))||String(b.y).includes(k);
+}
+function renderList(arr,kw,cnArr){
+  const cn=cnArr||[];
+  elYear.innerHTML=cnNote()+`<div class="secTitle">${kw} · ${arr.length+cn.length} 项</div>
+    ${arr.slice(0,80).map(b=>`<div class="res" data-id="${b.id}"><div class="t">${b.n}</div>
+      <div class="m">${bSpan(b)} · ${b.d} · ${b.fu||""} · ${b.c} 条 · ${b.nc||""}${b.nd?" "+b.nd:""}</div></div>`).join("")}
+    ${cn.length?`<div class="secTitle" style="margin-top:26px">全国战事 · ${cn.length} 项（无文献）</div>`+
+      cn.slice(0,80).map((b,i)=>`<div class="res cn" data-cn="${CNB.indexOf(b)}"><div class="t">${b.n}</div>
+        <div class="m">${bSpan(b)} · ${b.d}${b.re?" · "+b.re:""}</div></div>`).join(""):""}
+    ${(arr.length+cn.length)?'':'<div class="empty">未找到。可试：厦门、汀州、郑成功、1646。</div>'}`;
+  bindRes();
+}
+
+/* ---------- 检索：古 / 今 + 筛选 ---------- */
+let mode="gu",curKw="",logic="AND";
+const dynSel=new Set();
+const pol={dyn:1,fu:1,lit:1,kw:1};   /* 1=含（正向），-1=不含（排除） */
+
+function litKind(t,c){if(c)return c;const s=t||"";
+  if(/纪事本末/.test(s))return "编年";
+  if(/元史|明史|清史|新元史/.test(s))return "正史";
+  if(/实录|通鉴|通鉴|国榷|绎史|绎史|方舆纪要|方舆纪要|罪惟录|罪惟录|大政记/.test(s))return "编年";
+  if(/通志|府志|县志|县志/.test(s))return "方志";
+  return "其他";
+}
+function kwHit(b,k){
+  return b.n.includes(k)||b.re.includes(k)||b.d.includes(k)||(b.fu&&b.fu.includes(k))||
+    (b.nc&&b.nc.includes(k))||(b.nd&&b.nd.includes(k))||String(b.y).includes(k);
+}
+function hasFilter(){
+  return dynSel.size>0||$("#fu").value!==""||$("#lit").value!=="";
+}
+function pass(b){
+  const c=[];
+  if(dynSel.size){const m=dynSel.has(b.d);c.push(pol.dyn<0?!m:m)}
+  if($("#fu").value){const m=b.fu===$("#fu").value;c.push(pol.fu<0?!m:m)}
+  const lv=$("#lit").value;
+  if(lv){const m=lv==="无"?b.r.length===0:b.r.some(r=>litKind(r.b,r.c)===lv);c.push(pol.lit<0?!m:m)}
+  if(curKw){const m=kwHit(b,curKw);c.push(pol.kw<0?!m:m)}
+  if(!c.length)return true;
+  return logic==="AND"?c.every(Boolean):c.some(Boolean);
+}
+function runSearch(){
+  if(mode==="jin"){jinSearch();return}
+  if(!curKw&&!hasFilter()){renderYear();return}
+  const arr=BT.filter(pass);
+  let cn=[];
+  if(cnMode&&curKw){
+    cn=CNB.filter(b=>cnHit(b,curKw));
+    if(dynSel.size)cn=cn.filter(b=>dynSel.has(b.d));
+  }
+  renderList(arr,curKw?("检索“"+curKw+"”"):"筛选结果",cn);
+}
+
+$("#q").addEventListener("input",e=>{
+  curKw=e.target.value.trim();
+  $("#clr").classList.toggle("show",curKw.length>0);
+  if(mode==="gu"&&/^\d{4}$/.test(curKw))jump(+curKw,true);
+  runSearch();
+});
+$("#q").addEventListener("keydown",e=>{
+  if(e.key!=="Enter")return;e.preventDefault();
+  if(!curKw)return;
+  if(mode==="jin"){jinSearch();return}
+  if(/^\d{4}$/.test(curKw)){jump(+curKw);return}
+  const hit=BT.find(b=>b.n.includes(curKw));
+  if(hit){pick(hit);return}
+  const f=GEO.features.find(x=>(x.properties.n||"").includes(curKw));
+  if(f&&!hasFilter()){showFu(f.properties.n);return}
+  if(cnMode){const c=CNB.find(b=>b.n.includes(curKw));if(c){cnDetail(c);return}}
+  runSearch();
+});
+/* 全国 / 福建 切换 */
+$("#cnSw").onclick=()=>{
+  const btn=$("#cnSw");
+  if(!cnMode){
+    btn.textContent="全国 载入中…";
+    loadCN(()=>{
+      cnMode=true;btn.classList.add("on");btn.textContent="福建 · 府州";
+      if(amReady)amap.setZoomAndCenter(4,[104.5,34.5]);
+      paint();
+      if(!curKw&&!hasFilter())renderYear();else runSearch();
+    });
+  }else{
+    cnMode=false;cnOff();btn.classList.remove("on");btn.textContent="全国 · 府州";
+    if(amReady)amap.setZoomAndCenter(7,[118.15,26.0]);
+    paint();
+    if(!curKw&&!hasFilter())renderYear();else runSearch();
+  }
+};
+$("#clr").onclick=()=>{
+  $("#q").value="";curKw="";$("#clr").classList.remove("show");
+  clearSel();
+  if(mode==="jin")modeSwitch("gu");
+  allWars=true;year=Y0;
+  if(amReady)amap.setZoomAndCenter(cnMode?4:7,cnMode?[104.5,34.5]:[118.15,26.0]);
+  paint();
+  if(hasFilter())runSearch();else renderYear();
+};
+
+/* 模式切换 */
+function modeSwitch(m){
+  mode=m;
+  document.querySelectorAll(".modes .m").forEach(x=>x.classList.toggle("on",x.dataset.mode===m));
+  $("#q").placeholder=m==="gu"?"战役 / 府名 / 今地名 / 年份":"高德检索今地名：厦门大学、中山路…";
+  $("#filters").style.display=m==="gu"?"":"none";
+  clearSel();
+  if(m==="jin"){
+    elYear.innerHTML='<div class="ins">今 · 检索现行地名（高德数据）：输入后回车，结果点选即定位，可一路放大到楼栋。</div>';
+  }else runSearch();
+}
+document.querySelectorAll(".modes .m").forEach(el=>el.onclick=()=>modeSwitch(el.dataset.mode));
+
+$("#dyn").addEventListener("click",e=>{
+  const i=e.target.closest("i");if(!i)return;
+  const v=i.dataset.v;
+  if(dynSel.has(v)){dynSel.delete(v);i.classList.remove("on")}
+  else{dynSel.add(v);i.classList.add("on")}
+  runSearch();
+});
+$("#logic").addEventListener("click",e=>{
+  const i=e.target.closest("i");if(!i)return;
+  logic=i.dataset.v;
+  document.querySelectorAll("#logic i").forEach(x=>x.classList.toggle("on",x===i));
+  runSearch();
+});
+$("#fu").onchange=()=>runSearch();
+$("#lit").onchange=()=>runSearch();
+document.querySelectorAll(".pol").forEach(el=>el.onclick=()=>{
+  const k=el.dataset.p;
+  pol[k]=-pol[k];
+  el.classList.toggle("on",pol[k]<0);
+  el.textContent=pol[k]<0?"不含":"含";
+  runSearch();
+});
+
+/* 今 · 高德地名检索 */
+let placeSearch=null,jinPin=null;
+function jinSearch(){
+  const kw=curKw;if(!kw)return;
+  const doIt=()=>{
+    elYear.innerHTML='<div class="empty">检索中…</div>';
+    placeSearch.search(kw,(st,res)=>{
+      const pois=(res&&res.poiList&&res.poiList.pois)||[];
+      elYear.innerHTML=`<div class="secTitle">今 · “${kw}”· ${pois.length} 处</div>`+
+        (pois.length?pois.map((p,i)=>`<div class="res jin" data-i="${i}"><div class="t">${p.name}</div>
+          <div class="m">${(p.pname||"")}${(p.cityname||"")}${(p.adname||"")}　${p.address||""}</div></div>`).join("")
+         :'<div class="empty">未找到该地名。</div>');
+      elYear.querySelectorAll(".res.jin").forEach(el=>el.onclick=()=>{
+        const p=pois[+el.dataset.i];
+        if(!p||!p.location)return;
+        amap.setZoomAndCenter(16,p.location);
+        if(jinPin)jinPin.setMap(null);
+        jinPin=new AMap.Marker({position:p.location,anchor:"center",
+          content:'<div class="ampin"></div>',zIndex:200});
+        jinPin.setMap(amap);
+      });
+    });
+  };
+  if(placeSearch){doIt();return}
+  if(!window.AMap){elYear.innerHTML='<div class="empty">底图尚未就绪，稍后再试。</div>';return}
+  AMap.plugin(["AMap.PlaceSearch"],()=>{
+    placeSearch=new AMap.PlaceSearch({city:"福建",citylimit:true,pageSize:20});
+    doIt();
+  });
+}
+/* 左键单击府州：列出该府全部年代的战事 */
+function showFu(nm){
+  clearSel();
+  const name=String(nm||"").replace(/府$|州$|路$/,"").replace(/^南剑$/,"延平");
+  const arr=BT.filter(b=>b.fu===name).sort((a,b)=>a.y-b.y);
+  elYear.innerHTML=`<div class="secTitle">${name}　共 ${arr.length} 场</div>`+
+    (arr.length?arr.map(b=>`<div class="res" data-id="${b.id}"><div class="t">${b.n}</div>
+      <div class="m">${b.y} · ${b.d} · ${b.c} 条 · ${b.nc||""}${b.nd?" "+b.nd:""}</div></div>`).join(""):
+      '<div class="empty">此府在 1279—1911 间无战事记录。</div>');
+  bindRes();
+}
+
+$("#panel").addEventListener("scroll",e=>{
+  $("#nav").classList.toggle("fade",e.target.scrollTop>24);
+});
+document.addEventListener("wheel",e=>{
+  if(Math.abs(e.deltaY)<2)return;
+  $("#nav").classList.toggle("fade",e.deltaY>0);
+},{passive:true,capture:true});
+
+/* ================= 史料库 ================= */
+const DBL=$("#db"),DBM=$("#dbmain"),DBQ=$("#dbq");
+let LIB=null,libLoading=false;
+const dbkw={kw:"",bk:""},dbLv=new Set();
+const dbpol={kw:1,bk:1,lit:1,lv:1};
+let dbLogic="AND";
+function loadLib(cb){
+  if(window.LIB){LIB=window.LIB;cb&&cb();return}
+  if(libLoading){setTimeout(()=>loadLib(cb),200);return}
+  libLoading=true;
+  const s=document.createElement("script");
+  s.src="../data/lib.js?v=26";
+  s.onload=()=>{libLoading=false;LIB=window.LIB;cb&&cb()};
+  s.onerror=()=>{libLoading=false;DBM.innerHTML='<div class="empty">史料库数据加载失败。</div>'};
+  document.head.appendChild(s);
+}
+/* 书目列表：跟随当前筛选（除“书名”本身），换文献类型 / 层级时同步收缩 */
+function dbBooks(skipBk){
+  const cnt=new Map();
+  LIB.forEach(r=>{
+    if(dbPass(r,skipBk))cnt.set(r.b,(cnt.get(r.b)||0)+1);
+  });
+  return [...cnt.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0],"zh"));
+}
+function dbFill(){
+  const bs=dbBooks(true);
+  /* 已选书名若不在新集合内（如切到“正史”而该书是方志），自动取消选择 */
+  if(dbkw.bk&&!bs.some(([n])=>n===dbkw.bk))dbkw.bk="";
+  $("#dbbook").innerHTML='<option value="">全部书目</option>'+
+    bs.map(([n,c])=>`<option value="${n}">${n}（${c}）</option>`).join("");
+  $("#dbbook").value=dbkw.bk;
+  $("#dbbkn").textContent="　"+bs.length+" 种";
+  $("#dbbklist").innerHTML=bs.length?bs.map(([n,c])=>
+    `<div class="bkitem${dbkw.bk===n?" on":""}" data-b="${n}">《${n}》<em>${c}</em></div>`).join("")
+    :'<div class="empty" style="font-size:12px">当前条件下无书目</div>';
+  $("#dbbklist").querySelectorAll(".bkitem").forEach(el=>{
+    el.onclick=()=>{
+      const n=el.dataset.b;
+      dbkw.bk=(dbkw.bk===n)?"":n;
+      dbFill();dbRender();
+    };
+  });
+}
+function dbPass(r,skipBk){
+  /* 书目点击是“在当前结果里再选一本”，始终与其它条件取交集，不参与且/或 */
+  if(dbkw.bk&&!skipBk&&r.b!==dbkw.bk)return false;
+  const c=[];
+  if(dbLv.size){const m=dbLv.has(r.l);c.push(dbpol.lv<0?!m:m)}
+  const lit=$("#dblit").value;
+  if(lit){const m=litKind(r.b,r.c)===lit;c.push(dbpol.lit<0?!m:m)}
+  if(dbkw.kw){
+    const m=[r.b,r.j,r.t,r.p,r.y,r.w,r.r,r.g,r.x,r.s].join(" ").toLowerCase()
+      .includes(dbkw.kw.toLowerCase());
+    c.push(dbpol.kw<0?!m:m);
+  }
+  if(!c.length)return true;
+  return dbLogic==="AND"?c.every(Boolean):c.some(Boolean);
+}
+function dbRender(keep){
+  if(!LIB)return;
+  const arr=LIB.filter(r=>dbPass(r));
+  $("#dbn").textContent="共 "+LIB.length+" 条"+(arr.length!==LIB.length?" · 命中 "+arr.length+" 条":"");
+  DBM.innerHTML=arr.length?arr.map(r=>{
+    const o=markById[r.w];
+    const wm=o?o.b.n:r.w;
+    const fu=o&&o.b.fu&&o.b.fu!=="境外"?"<b>"+o.b.fu+"</b> · ":"";
+    return `<div class="dbit"><div class="h">《${r.b}》<i>${r.j}</i></div>
+      <div class="t">${r.t||"（此条无原文摘录）"}</div>
+      <div class="w">${r.y?r.y+" · ":""}${fu}${wm}（${r.w}）· ${r.r}</div></div>`;
+  }).join(""):'<div class="empty">未找到。可试：倭、海盗、左龙坊、清流、吴平。</div>';
+  /* 换书 / 改筛选后回到顶部；仅底图补绘时保留原滚动位置 */
+  if(!keep)DBM.scrollTop=0;
+}
+function dbOpen(){
+  DBL.classList.add("on");
+  loadLib(()=>{
+    dbFill();dbRender();
+    /* 底图就绪后再补一次，把“历属府州”“战役名”补全 */
+    setTimeout(()=>{if(DBL.classList.contains("on"))dbRender(true)},4000);
+  });
+}
+function dbClose(){DBL.classList.remove("on")}
+DBQ.addEventListener("input",e=>{dbkw.kw=e.target.value.trim();dbFill();dbRender()});
+$("#dbbook").addEventListener("change",e=>{dbkw.bk=e.target.value;dbFill();dbRender()});
+$("#dblit").addEventListener("change",()=>{dbFill();dbRender()});
+$("#dblv").querySelectorAll("i").forEach(el=>{
+  el.onclick=()=>{
+    const v=el.dataset.v;
+    dbLv.has(v)?dbLv.delete(v):dbLv.add(v);
+    el.classList.toggle("on",dbLv.has(v));
+    dbFill();dbRender();
+  };
+});
+$("#dblogic").querySelectorAll("i").forEach(el=>{
+  el.onclick=()=>{
+    dbLogic=el.dataset.v;
+    $("#dblogic").querySelectorAll("i").forEach(x=>x.classList.toggle("on",x===el));
+    dbFill();dbRender();
+  };
+});
+document.querySelectorAll(".dpol").forEach(el=>{
+  el.onclick=()=>{
+    const p=el.dataset.p;
+    dbpol[p]=-dbpol[p];
+    el.classList.toggle("on",dbpol[p]<0);
+    el.textContent=dbpol[p]<0?"不含":"含";
+    dbFill();dbRender();
+  };
+});
+$("#dbreset").onclick=()=>{
+  dbkw.kw="";dbkw.bk="";dbLv.clear();dbLogic="AND";
+  Object.keys(dbpol).forEach(k=>dbpol[k]=1);
+  DBQ.value="";$("#dblit").value="";
+  $("#dblv").querySelectorAll("i").forEach(x=>x.classList.remove("on"));
+  $("#dblogic").querySelectorAll("i").forEach(x=>x.classList.toggle("on",x.dataset.v==="AND"));
+  document.querySelectorAll(".dpol").forEach(x=>{x.classList.remove("on");x.textContent="含"});
+  dbFill();dbRender();
+};
+window.addEventListener("hashchange",()=>{location.hash==="#db"?dbOpen():dbClose()});
+window.addEventListener("keydown",e=>{
+  if(e.key==="Escape"&&DBL.classList.contains("on")){location.hash="";dbClose()}
+});
+if(location.hash==="#db")dbOpen();
+
+/* 启动 */
+loadAMap();
+year=Y0;
+drawTL();renderYear();
+</script>
+<script>
+/* 本地 file:// 不会自动打开目录里的 index.html，这里补上；线上仍是干净路径 */
+(function(){if(location.protocol!=="file:")return;
+  document.querySelectorAll('a[href]').forEach(function(a){
+    var h=a.getAttribute("href");
+    if(!h||/^(https?:|#|javascript:|mailto:|data:)/.test(h))return;
+    if(h.charAt(h.length-1)==="/")a.setAttribute("href",h+"index.html");
+  });
+})();
+</script>
+</body>
+</html>

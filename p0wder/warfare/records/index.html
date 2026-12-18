@@ -298,7 +298,9 @@
     <div class="dbmain" id="dbmain"></div>
     <aside class="dbbooks">
       <nav class="sidenav" aria-label="主导航">
-        <a href="../" class="on">战事</a>
+        <a href="../../../l1fe/">诸生</a>
+        <a href="../../">烽火</a>
+        <a href="../">战事</a>
         <a href="../../climate/">气候</a>
       </nav>
       <div class="bkhead">书目<span id="dbbkn"></span></div>
@@ -307,10 +309,10 @@
   </div>
 </section>
 
-<script src="../data/now.js?v=23"></script>
-<script src="../data/prov.js?v=25"></script>
-<script src="../data/geo.js?v=23"></script>
-<script src="../data/battles.js?v=26"></script>
+<script src="../../data/now.js?v=23"></script>
+<script src="../../data/prov.js?v=25"></script>
+<script src="../../data/geo.js?v=23"></script>
+<script src="../../data/battles.js?v=26"></script>
 <script>
 window.addEventListener("error",e=>{const l=document.getElementById("load");
   if(l){l.style.opacity=1;l.textContent="脚本出错："+(e.message||"未知")}});
@@ -351,10 +353,10 @@ function loadCN(cb){
   if(cnLoading){setTimeout(()=>loadCN(cb),250);return}
   cnLoading=true;
   const a=document.createElement("script");
-  a.src="../data/geo_cn.js?v=24";
+  a.src="../../data/geo_cn.js?v=24";
   a.onload=()=>{
     const b=document.createElement("script");
-    b.src="../data/battles_cn.js?v=24";
+    b.src="../../data/battles_cn.js?v=24";
     b.onload=()=>{cnLoading=false;buildCN();cb&&cb()};
     b.onerror=()=>{cnLoading=false};document.head.appendChild(b)};
   a.onerror=()=>{cnLoading=false};
@@ -968,7 +970,7 @@ function loadLib(cb){
   if(libLoading){setTimeout(()=>loadLib(cb),200);return}
   libLoading=true;
   const s=document.createElement("script");
-  s.src="../data/lib.js?v=26";
+  s.src="../../data/lib.js?v=26";
   s.onload=()=>{libLoading=false;LIB=window.LIB;cb&&cb()};
   s.onerror=()=>{libLoading=false;DBM.innerHTML='<div class="empty">史料库数据加载失败。</div>'};
   document.head.appendChild(s);

@@ -5,15 +5,14 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#F6F1E6">
   <title>烽火 · 舆图</title>
-  <link rel="stylesheet" href="climate/climate.css?v=49">
+  <link rel="stylesheet" href="climate/climate.css?v=53">
+  <link rel="stylesheet" href="../assets/site-nav.css?v=4">
+  <script src="../assets/site-nav.js?v=2" data-site-root="../" defer></script>
 </head>
-<body data-page="map" data-default-mode="both">
+<body class="has-site-nav" data-page="map" data-default-mode="both" data-nav="map">
   <div class="mapwrap">
     <section class="mapstage" aria-label="历史气候空间分布">
       <div id="climate-map" role="img" aria-label="CHGIS 历史府界与 REACHES 气候记录位置"></div>
-      <nav class="mapnav" aria-label="主导航">
-        <a class="brand" href="../index.html">烽火诸生<small>兵事与气候志</small></a>
-      </nav>
       <div class="map-actions" role="group" aria-label="地图缩放">
         <button type="button" data-map-zoom="in" aria-label="放大地图">＋</button>
         <button type="button" data-map-zoom="out" aria-label="缩小地图">−</button>
@@ -24,13 +23,6 @@
     </section>
 
     <aside class="mapside" aria-label="筛选与记录">
-      <div class="sidenav">
-        <!-- 只列另外几个入口：本页（总舆图）不在导航里重复 -->
-        <a href="../l1fe/">诸生</a>
-        <a href="warfare/">战事</a>
-        <a href="climate/">气候</a>
-        <a href="warfare/records/">史料</a>
-      </div>
       <div class="sidehead">
         <b id="map-big-year">1600</b>
         <span id="map-year">1598—1607</span>
@@ -84,7 +76,7 @@
   <script src="data/battles_cn.js"></script>
   <script>window._AMapSecurityConfig={securityJsCode:"53b1cdb81c847b39b45cc345b7051108"};</script>
   <script src="https://webapi.amap.com/maps?v=2.0&key=7b3fe1c3783f81c93d66732149a5b8b1"></script>
-  <script src="climate/climate.js?v=50"></script>
+  <script src="climate/climate.js?v=52"></script>
 <script>
 /* 本地 file:// 不会自动打开目录里的 index.html，这里补上；线上仍是干净路径 */
 (function(){if(location.protocol!=="file:")return;

@@ -1,9 +1,11 @@
-﻿﻿<!DOCTYPE html>
+﻿﻿﻿<!DOCTYPE html>
 <html lang="zh-Hans">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>诸生</title>
+<title>诸生 · 烽火诸生</title>
+<link rel="stylesheet" href="../assets/site-nav.css?v=4">
+<script src="../assets/site-nav.js?v=2" data-site-root="../" defer></script>
 <style>
   :root{
     --ink:#1B2420;        /* 墨 */
@@ -138,6 +140,25 @@
   .mvc .via{font-size:11px;color:#4A5A52;margin-top:6px;line-height:1.85;letter-spacing:.04em}
   .mvc .bs{display:flex;gap:8px;margin-top:12px}
   .mvc .bs .btn{padding:8px 15px;font-size:11.5px;letter-spacing:.2em;margin-left:0}
+  /* 十六岁后：左栏常驻的迁居提示（随内容滚动也不会丢） */
+  .mignote{position:sticky;top:0;z-index:8;display:none;margin:10px 0 0;
+    padding:7px 10px;background:rgba(226,236,228,.97);border-left:2px solid var(--jade-l);
+    font-size:11px;letter-spacing:.13em;color:#3D6355;line-height:1.8}
+  .mignote.on{display:block}
+  .mignote b{font-weight:400;color:var(--jade)}
+  /* 百里内的气候表情（与总舆图同一套符号） */
+  .lcli{font-size:14px;line-height:16px;cursor:pointer;
+    text-shadow:0 0 2px #FFF,0 0 4px rgba(255,255,255,.86)}
+  /* 战事悬停卡：战事信息 + 文献 */
+  .wtip{position:absolute;left:16px;top:16px;z-index:11;display:none;max-width:336px;
+    background:rgba(242,245,241,.985);border:1px solid var(--line);padding:12px 14px;
+    box-shadow:0 8px 22px rgba(27,36,32,.18);font-size:11.5px;line-height:1.85;
+    letter-spacing:.04em;color:#2A3630;pointer-events:none}
+  .wtip.on{display:block}
+  .wtip .wt{font-size:13px;letter-spacing:.08em;color:var(--jade);margin-bottom:3px}
+  .wtip .wk{color:#8A5A2B}
+  .wtip .wq{margin-top:7px;padding-top:7px;border-top:1px dashed rgba(61,99,85,.32);color:#4A5A52}
+  .wtip .wq i{font-style:normal;color:var(--jade-2)}
 
   /* 选项 */
   .opts{margin-top:14px;display:flex;flex-direction:column;gap:7px}
@@ -344,17 +365,9 @@
   .attlist div b{font-weight:400;color:var(--jade);margin-right:7px;letter-spacing:.14em}
 </style>
 </head>
-<body>
+<body class="has-site-nav" data-nav="life">
 
 <div id="stage">
-  <header class="mapnav">
-    <nav class="sitenav" aria-label="战事与气候">
-      <a href="../p0wder/warfare/">战事</a><i>·</i><a href="../p0wder/climate/">气候</a>
-    </nav>
-  </header>
-  <nav class="sidenav" aria-label="返回烽火诸生首页">
-    <a class="brand" href="../index.html">烽火诸生<small>兵事与气候志</small></a>
-  </nav>
   <!-- ① 开场 -->
   <section class="scr" id="s-boot">
     <div class="cg" data-ty="born"><div class="ph"></div></div>
@@ -405,6 +418,7 @@
     <div class="lifewrap">
       <aside class="lpane">
         <div class="hud" id="hud"></div>
+        <div class="mignote" id="mignote">十六岁已过 · 可点右侧地图择地迁居，不点则留在<b id="mignoteHere">此地</b></div>
         <div class="body">
           <div class="prevres" id="lprev"></div>
           <div class="ttl" id="lttl"></div>
@@ -419,6 +433,7 @@
       </aside>
       <div class="lmapbox">
         <div id="lmap"></div>
+        <div class="wtip" id="wtip"></div>
         <div class="mvd" id="mvdeny"></div>
         <div class="mvc" id="mvc"></div>
         <div class="mvhint" id="mvhint">点地图可选去向 · 不点就留在本地</div>
@@ -491,30 +506,7 @@ const $=s=>document.querySelector(s);
 const $$=s=>[...document.querySelectorAll(s)];
 const nm=p=>p?(typeof p==="string"?p:(p.n||"")):"";
 
-/* 下滑隐去导航：滚轮、键盘、左栏滚动都算（放最前，免得前面报错就失效） */
-(function(){
-  const navs=[...document.querySelectorAll("nav")];
-  if(!navs.length)return;
-  const set=off=>navs.forEach(n=>n.classList.toggle("fade",!!off));
-  document.addEventListener("wheel",e=>{
-    if(Math.abs(e.deltaY)<2)return;
-    set(e.deltaY>0);
-  },{passive:true});
-  document.addEventListener("keydown",e=>{
-    const k=e.key;
-    if(k==="PageDown"||k==="ArrowDown"||k===" "||k==="Spacebar"||k==="End")set(true);
-    if(k==="PageUp"||k==="ArrowUp"||k==="Home")set(false);
-  });
-  const bind=()=>{
-    [".lpane",".set .left",".eside"].forEach(sel=>{
-      const el=document.querySelector(sel);
-      if(el&&!el._nf)el._nf=1,el.addEventListener("scroll",
-        event=>set(event.target.scrollTop>30),{passive:true});
-    });
-  };
-  bind();
-  new MutationObserver(bind).observe(document.body,{childList:true,subtree:false});
-})();
+/* 全站顶栏常驻，不随剧情滚动隐藏。 */
 
 /* ───────── 基础 ───────── */
 const AMAP_KEY="7b3fe1c3783f81c93d66732149a5b8b1", AMAP_SEC="53b1cdb81c847b39b45cc345b7051108";
@@ -2603,6 +2595,77 @@ function kmApart(lon1,lat1,lon2,lat2){
   const cos=Math.cos(((lat1+lat2)/2||35)*Math.PI/180);
   return Math.hypot((lon2-lon1)*111*cos,(lat2-lat1)*111);
 }
+/* 百里之内的战事与气候灾异才上图（按每里 1 公里粗算） */
+const NEAR_KM=100;
+const CLI_EMOJI={precipitation:"🌧️",temperature:"🌡️",wind:"💨",cloud:"☁️",
+  thunder_lightning:"⚡",visibility:"🌫️",optical:"🔆",cloud_gas:"🌀",
+  famine:"🥣",crops:"🌾",disease:"💊",pest:"🦗"};
+let CLI_PTS=null,CLI_CATS=[],CLI_BUSY=false;
+/* 气候点位数据较大，进人生地图时按需载入一次；到了就重画一遍 */
+function ensureClimatePoints(){
+  if(CLI_PTS||CLI_BUSY)return;
+  CLI_BUSY=true;
+  const s=document.createElement("script");
+  s.src="../p0wder/climate/climate-points.js?v=8";
+  s.onload=()=>{
+    CLI_BUSY=false;
+    const d=window.CLIMATE_POINTS||{};
+    CLI_CATS=d.cats||[];CLI_PTS=d.records||[];
+    if(mmap)drawMoveMarks();
+  };
+  s.onerror=()=>{CLI_BUSY=false};
+  document.body.appendChild(s);
+}
+/* 一处坐标落在当时哪一个府界里 */
+function featureAt(x,lat,year){
+  const fs=(window.CLIMATE_BOUNDARIES&&window.CLIMATE_BOUNDARIES.features)||[];
+  for(const f of fs){
+    if((f.b!=null&&f.b>year)||(f.e!=null&&f.e<year))continue;
+    for(const r of (f.r||[]))if(r&&r.length>2&&inring(x,lat,r))return f;
+  }
+  return null;
+}
+/* 箭头端点回到古代府州中心：按府名取最近的一处，取不到再按距离兜底 */
+function snapCenter(x,y,name){
+  let best=null,bd=9;
+  for(const p of (PLACES||[])){
+    if(name&&nm(p)!==name)continue;
+    const d=Math.hypot(p.x-x,p.y-y);
+    if(d<bd){bd=d;best=p}
+  }
+  return best?{x:best.x,y:best.y,n:nm(best)}:null;
+}
+/* 百里内的气候灾异：旱／水给所在府界铺一层色，其余类别落符号 */
+function drawNearby(){
+  if(!mmap||!S.p)return;
+  ensureClimatePoints();
+  if(!CLI_PTS||!CLI_PTS.length)return;
+  const y=S.by+S.i, cx=S.p.x, cy=S.p.y, wash=new Map();
+  for(const row of CLI_PTS){
+    if(row[0]!==y)continue;
+    const x=row[2], lat=row[3];
+    if(!isFinite(x)||!isFinite(lat))continue;
+    if(kmApart(cx,cy,x,lat)>NEAR_KM)continue;
+    const cat=CLI_CATS[row[1]];
+    if(cat==="drought"||cat==="flood"){
+      const f=featureAt(x,lat,y);
+      if(f&&!wash.has(f))wash.set(f,cat);
+      continue;
+    }
+    const e=CLI_EMOJI[cat];
+    if(!e)continue;
+    new AMap.Marker({map:mmap,position:w2g(x,lat),zIndex:116,offset:new AMap.Pixel(-8,-9),bubble:true,
+      content:`<div class="lcli">${e}</div>`});
+  }
+  wash.forEach((cat,f)=>{
+    const rings=(f.r||[]).filter(r=>r&&r.length>2);
+    if(!rings.length)return;
+    new AMap.Polygon({map:mmap,path:rings[0].map(q=>w2g(q[0],q[1])),
+      fillColor:cat==="drought"?"#C0392B":"#2E6DA4",fillOpacity:.32,
+      strokeColor:cat==="drought"?"#8C2A1E":"#1F4C74",strokeWeight:1.3,strokeOpacity:.68,
+      zIndex:14,bubble:true});
+  });
+}
 /* 战事离得多近才算“左近”：本省算，隔省只认贴边的 */
 const BATTLE_KM_SAME=300, BATTLE_KM_EDGE=130;
 function battleNearPlace(b,x,y){
@@ -3055,6 +3118,13 @@ function renderHud(){
      ${S.trade?`<span><i>业</i><b>${tradeName()}</b></span><span class="sep"></span>`:""}
      ${S.office?`<span><i>官</i><b>${officeName()}</b></span><span class="sep"></span>`:""}
      <button class="hudbtn" id="attBtn">八维</button>`;
+  /* 十六岁之后：左栏常驻提示，可以去点地图迁居 */
+  const mg=$("#mignote");
+  if(mg){
+    mg.classList.toggle("on",S.i>=16);
+    const here=$("#mignoteHere");
+    if(here)here.textContent=S.p?nm(S.p):"此地";
+  }
 }
 /* 女身：不入考场、不从军，换那个年代女子能走的路 */
 /* 女子替下来的活计：按家里的营生换，不能一律“浆洗缝补”，更不能三个选项全一样 */
@@ -3885,11 +3955,15 @@ function drawLeg(lg,map){
   new AMap.Polyline({map:map,path:g,strokeColor:"#2C5A38",strokeWeight:2.4,
     strokeOpacity:.9,strokeStyle:"dashed",lineJoin:"round",zIndex:102});
   const e=lg.path[lg.path.length-1], p=lg.path[lg.path.length-2];
-  const deg=Math.atan2(e[0]-p[0],e[1]-p[1])*180/Math.PI;
-  new AMap.Marker({map:map,position:w2g(e[0],e[1]),zIndex:112,offset:new AMap.Pixel(-9,-11),
+  /* 箭头端点回到古代府州中心；离得太远就保留线上原点，免得箭头脱线 */
+  const sc=snapCenter(e[0],e[1],lg.b&&lg.b.n);
+  const onCenter=!!(sc&&kmApart(sc.x,sc.y,e[0],e[1])<=80);
+  const ex=onCenter?sc.x:e[0], ey=onCenter?sc.y:e[1];
+  const deg=Math.atan2(ex-p[0],ey-p[1])*180/Math.PI;
+  new AMap.Marker({map:map,position:w2g(ex,ey),zIndex:112,offset:new AMap.Pixel(-9,-11),
     content:dirSmall(deg,"#2C5A38")});
 }
-/* 当年战事点：战事在持续年份内就逐年都画（跨年战事不会只在起始年出现） */
+/* 当年战事：只画百里以内的；悬停出一张卡，列战事信息与文献 */
 function drawWarMarks(){
   if(!mmap||!S.p)return;
   const y=S.by+S.i, cx=S.p.x, cy=S.p.y, list=[];
@@ -3898,34 +3972,55 @@ function drawWarMarks(){
     if(y<y0||y>y1)continue;
     if(!isFinite(b.x)||!isFinite(b.y2))continue;
     const km=kmApart(cx,cy,b.x,b.y2);
-    if(km>700)continue;
+    if(km>NEAR_KM)continue;
     list.push({b:b,y0:y0,y1:y1,km:km});
   }};
   scan(window.BATTLES);scan(window.BATTLESCN);
   list.sort((a,b)=>a.km-b.km);
-  /* 只画最近的若干处，免得全国战事糊住地图；同名的只画一次 */
+  /* 同名的只画一次，离得最近的先画 */
   const seen=new Set();
-  let n=0;
   for(const it of list){
     const k=(it.b.n||"")+"|"+it.y0;
     if(seen.has(k))continue;
     seen.add(k);
-    if(n++>=18)break;
     const g=w2g(it.b.x,it.b.y2);
-    new AMap.CircleMarker({map:mmap,center:g,radius:it.km<=150?5:4,zIndex:118,
+    const dot=new AMap.CircleMarker({map:mmap,center:g,radius:5,zIndex:118,
       strokeColor:"#F2F5F1",strokeWeight:1.4,fillColor:"#8C1C13",fillOpacity:.92,bubble:true});
-    if(it.km<=260)
-      new AMap.Marker({map:mmap,position:g,zIndex:119,offset:new AMap.Pixel(9,-7),
+    dot.on("mouseover",()=>showWarTip(it));
+    dot.on("mouseout",hideWarTip);
+    if(it.km<=45)
+      new AMap.Marker({map:mmap,position:g,zIndex:119,offset:new AMap.Pixel(9,-7),bubble:true,
         content:`<div style="font-size:10.5px;letter-spacing:.04em;color:#8C1C13;white-space:nowrap;
           text-shadow:0 0 7px #F2F5F1,0 0 12px #F2F5F1">
           ${it.b.n}${it.y1>it.y0?"（"+it.y0+"—"+it.y1+"）":""}</div>`});
   }
 }
+function escH(s){
+  return String(s==null?"":s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+}
+/* 悬停卡：年份、朝代、当时与今地、文献出处与摘录 */
+function showWarTip(it){
+  const box=$("#wtip");if(!box)return;
+  const b=it.b, r=(b.r&&b.r[0])||null;
+  const yr=it.y1>it.y0?it.y0+"—"+it.y1:it.y0+"";
+  const place=[b.nc,b.nd].filter(Boolean).join(" · ");
+  const raw=r&&r.t?String(r.t):"";
+  const ref=r?`<div class="wq"><i>${escH(r.b||"")}${r.j?" · "+escH(r.j):""}</i>${
+      raw?"<br>"+escH(raw.slice(0,110))+(raw.length>110?"…":""):""}</div>`:
+    `<div class="wq">文献出处未收</div>`;
+  box.innerHTML=`<div class="wt">${escH(b.n||"未名之战")}</div>
+    <div class="wk">${yr} 年${b.d?" · "+escH(b.d):""}${b.c?" · 记载 "+b.c+" 条":""}</div>
+    <div>${place?escH(place):"地点未标注"}　距此约 ${Math.round(it.km)} 公里</div>${ref}`;
+  box.classList.add("on");
+}
+function hideWarTip(){const box=$("#wtip");if(box)box.classList.remove("on")}
 function drawMoveMarks(){
   if(!mmap)return;
   mmap.clearMap();
-  fbKey="";drawFuBounds();                 /* 府界压在最下层：先铺，再画战事点与行迹、箭头 */
-  drawWarMarks();                          /* 当年战事点：跨年战事逐年都出现 */
+  hideWarTip();
+  fbKey="";drawFuBounds();                 /* 府界压在最下层：先铺，再画灾异、战事与行迹、箭头 */
+  drawNearby();                            /* 百里内的气候灾异：旱／水铺面，其余落符号 */
+  drawWarMarks();                          /* 百里内的当年战事：悬停出文献卡 */
   /* 一生的行旅路径按 leg 累积：走过的段实线深绿、永不消失；没走的段虚线 + 一枚深绿箭头 */
   const legs=S.legs||[];
   for(const lg of legs)drawLeg(lg,mmap);

@@ -5,7 +5,9 @@
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="theme-color" content="#F6F1E6">
   <title>烽火 · 气候志</title>
-  <link rel="stylesheet" href="climate.css?v=52">
+  <link rel="stylesheet" href="climate.css?v=53">
+  <link rel="stylesheet" href="../../assets/site-nav.css?v=4">
+  <script src="../../assets/site-nav.js?v=2" data-site-root="../../" defer></script>
   <style>
     /* 去掉右栏后主内容铺满整宽，只留左右内边距；底色统一为纸色，不再露出绿色块 */
     .page{height:100%;width:100%;max-width:none;min-height:0;margin:0;box-shadow:none;overflow-y:auto;
@@ -29,18 +31,28 @@
     @keyframes navIn{from{opacity:0;transform:translateX(16px)}to{opacity:1;transform:none}}
     @media (prefers-reduced-motion:reduce){.pagenav{animation:none}}
 
-    /* 标签行只放三块切换；两个下拉另起一条居中的筛选带 */
-    .tabbar{display:flex;align-items:flex-end;justify-content:space-between;gap:14px 30px;flex-wrap:wrap;
-      margin:0 0 18px;padding-bottom:12px;border-bottom:1px solid rgba(140,28,19,.16)}
-    .tabs{display:flex;flex-wrap:wrap;align-items:baseline;gap:0;margin:0}
-    .tabs button{display:inline-block;padding:2px 0;border:0;background:none;cursor:pointer;
-      font-family:"Source Han Serif SC","Noto Serif SC","思源宋体","STZhongsong","华文中宋",serif;
-      font-size:13px;letter-spacing:.18em;color:var(--ink);transition:color .2s,letter-spacing .2s}
-    .tabs button+button::before{content:"·";margin-right:.55em;color:rgba(42,35,32,.42);letter-spacing:0}
-    .tabs button:hover{color:var(--red);letter-spacing:.24em}
-    .tabs button.on,.tabs button[aria-selected="true"]{color:var(--red)}
+    /* 章节导航 + 筛选带一起固定在页面顶部，滚动长报告时不丢失上下文；
+       负外边距 + 同值内边距，让固定栏铺满页面顶端，内容不会从缝里漏上来 */
+    .page-sticky{--pad:30px;position:sticky;top:calc(-1 * var(--pad));z-index:6;background:var(--paper);
+      margin:calc(-1 * var(--pad)) 0 16px;padding:var(--pad) 0 0;
+      box-shadow:0 10px 16px -14px rgba(70,38,24,.5)}
+    .page-sticky::after{content:"";display:block;height:1px;background:rgba(140,28,19,.16);margin-top:1px}
+    /* 页内章节直达：按出现顺序排列，尺寸压到最小一档 */
+    .section-jump{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px;
+      margin:0 0 6px;padding-bottom:2px;border-bottom:0}
+    .section-jump a{color:var(--ink);text-decoration:none;font-size:10.5px;letter-spacing:.08em;
+      padding:0;border:0;line-height:1.5;transition:color .2s}
+    .section-jump a[hidden]{display:none}
+    .section-jump a+a::before{content:"·";margin-right:10px;color:rgba(42,35,32,.38)}
+    .section-jump a>span{position:relative;display:inline-block;padding-bottom:3px}
+    .section-jump a>span::after{content:"";position:absolute;left:50%;bottom:0;width:16px;height:1px;
+      background:var(--red);transform:translateX(-50%) scaleX(0);transform-origin:center;
+      transition:transform .22s ease}
+    .section-jump a:hover,.section-jump a:focus-visible,.section-jump a.is-active{color:var(--red);outline:none}
+    .section-jump a:hover>span::after,.section-jump a:focus-visible>span::after,.section-jump a.is-active>span::after{
+      transform:translateX(-50%) scaleX(1)}
     /* 筛选带：页面中部横排居中，纯文字小标签 + 细线框下拉 */
-    .filterbar{display:flex;justify-content:center;align-items:center;gap:38px;flex-wrap:wrap;margin:0 0 26px}
+    .filterbar{display:flex;justify-content:center;align-items:center;gap:26px;flex-wrap:wrap;margin:0 0 6px}
     .filterbar label{display:flex;align-items:center;gap:8px;color:#806B58;font-size:11px;
       letter-spacing:.14em;white-space:nowrap}
     .filterbar select{min-width:126px;min-height:30px;max-width:200px;padding:4px 24px 4px 8px;
@@ -48,34 +60,36 @@
       font-family:inherit;font-size:11.5px;letter-spacing:.04em}
     .tabpanel[hidden]{display:none!important}
     .panel[hidden]{display:none!important}
+    /* 窄屏时页面内边距改小，固定栏同步收边 */
+    /* 窄屏改为整页滚动：固定栏贴着全站顶栏吸顶，地图容器不能再裁切内容 */
+    @media(max-width:960px){
+      .page-sticky{--pad:0px;top:var(--site-nav-h,60px)}
+      body.has-site-nav[data-page="merged"] .mapstage{overflow:visible}
+    }
     @media(max-width:760px){
       .page{padding:74px 18px 56px}
       .pagenav{top:14px;right:16px}
-      .filterbar{gap:16px}
+      .filterbar{gap:16px 12px}
+      .filterbar label{display:flex;align-items:center;gap:7px;font-size:11px;letter-spacing:.08em}
+      .filterbar select{width:auto;max-width:36vw}
+      .section-jump{gap:6px 14px;font-size:12px}
     }
   </style>
 </head>
-<body data-page="merged">
+<body class="has-site-nav" data-page="merged" data-nav="climate">
   <div class="topline" aria-hidden="true"></div>
-  <nav class="pagenav" aria-label="分区导航">
-    <!-- 只列另外几个入口：本页（气候）不在导航里重复 -->
-    <a href="../../l1fe/">诸生</a>
-    <a href="../">烽火</a>
-    <a href="../warfare/">战事</a>
-    <a href="../warfare/records/">史料</a>
-  </nav>
   <div class="mapwrap">
     <section class="mapstage" aria-label="气候分区">
-      <nav class="mapnav" aria-label="主导航">
-        <a class="brand" href="../../index.html">烽火诸生<small>兵事与气候志</small></a>
-      </nav>
       <main class="page">
-        <div class="tabbar">
-          <div class="tabs" role="tablist" aria-label="气候分区">
-            <button type="button" role="tab" class="on" data-tab="chronicle" aria-selected="true" aria-controls="panel-chronicle">气候志</button>
-            <button type="button" role="tab" data-tab="records" aria-selected="false" aria-controls="panel-records">气候记录</button>
-          </div>
-        </div>
+        <div class="page-sticky">
+        <nav class="section-jump" aria-label="气候页章节">
+          <a href="#chronicle"><span>气候趋势</span></a>
+          <a href="#heat-title"><span>世纪热图</span></a>
+          <a href="#stack-title"><span>类别占比</span></a>
+          <a href="#province-panel"><span>省级分布</span></a>
+          <a href="#category-title"><span>分类总览</span></a>
+          <a href="#codebook"><span>编码表</span></a>
+        </nav>
 
         <div class="filterbar" aria-label="分析条件">
           <label for="region-filter">地域范围
@@ -85,9 +99,10 @@
             <select id="type-filter" aria-label="选择气候编码类型"><option value="drought">旱象</option></select>
           </label>
         </div>
+        </div>
 
         <!-- 一 · 气候志 -->
-        <section class="tabpanel" id="panel-chronicle" role="tabpanel" aria-label="气候志">
+        <section class="tabpanel" id="chronicle" aria-label="气候志">
           <header class="hero">
             <p class="eyebrow">历史气候编码 × 战事年表　/　1368—1911</p>
             <h1>风雨与兵燹</h1>
@@ -147,7 +162,7 @@
         </section>
 
         <!-- 二 · 气候记录 -->
-        <section class="tabpanel" id="panel-records" role="tabpanel" aria-label="气候记录" hidden>
+        <section class="tabpanel" id="records" aria-label="气候记录">
           <header class="hero">
             <p class="eyebrow">REACHES 编码索引　/　地域分布与子类释义</p>
             <h1>一条记录如何归类</h1>
@@ -185,7 +200,7 @@
             <div class="cat-legend" id="category-legend" aria-hidden="true"></div>
             <p class="note">占比按当前范围内的记录行计算，反映史料留存与编码覆盖的差异，不表示灾种强弱或发生频率。选「全部编码类型」时按 14 个大类计；选定某一类别时改按该类的子类编码计，颜色为同一色系的深浅。</p>
           </section>
-          <section class="panel" aria-labelledby="code-title">
+          <section class="panel" id="codebook" aria-labelledby="code-title">
             <div class="panel-head">
               <div><h2 class="panel-title" id="code-title">子类编码表</h2><span class="panel-kicker">中文释义便于阅读，英文保留原始 codebook 对照</span></div>
               <span class="panel-meta">当前范围累计条数</span>
@@ -207,43 +222,100 @@
   <script src="climate-data.js"></script>
   <script src="climate-subcats.js"></script>
   <script src="../data/war-prov.js"></script>
-  <script src="climate.js?v=51"></script>
+  <script src="climate.js?v=52"></script>
   <script>
-  /* 页内切换：两块内容同时在 DOM 里，只切显示，不跳转。
-     地址栏仍用 #chronicle / #records（旧链接与跳转壳沿用），面板 id 另加 panel- 前缀，
-     避免浏览器按 fragment 自动把面板滚到顶部。 */
+  /* 所有章节同时显示；顶栏和页内目录直接滚动到对应位置。 */
   (function(){
-    var tabs = [].slice.call(document.querySelectorAll('[data-tab]'));
-    var panels = [].slice.call(document.querySelectorAll('.tabpanel'));
-    var scroller = document.querySelector('.page');
-    var hashName = function(){
-      var name = (location.hash || '').replace('#', '');
-      return name.indexOf('panel-') === 0 ? name.slice(6) : name;
-    };
-    function show(name, keepHash){
-      var known = tabs.map(function(tab){ return tab.dataset.tab; });
-      if(known.indexOf(name) < 0) name = known[0];
-      panels.forEach(function(panel){
-        var on = panel.id === 'panel-' + name;
-        panel.hidden = !on;
-        panel.classList.toggle('on', on);
+    var scroller=document.querySelector('.page');
+    var sectionLinks=[].slice.call(document.querySelectorAll('.section-jump a'));
+    /* 章节顺序跟着正文出现顺序走；被折叠（display:none）的章节不占导航位 */
+    (function(){
+      var nav=document.querySelector('.section-jump');
+      if(!nav)return;
+      var targetOf=function(a){
+        var id=(a.getAttribute('href')||'').replace(/^#/,'');
+        return id?document.getElementById(id):null;
+      };
+      var order=function(){
+        sectionLinks.slice().sort(function(x,y){
+          var a=targetOf(x),b=targetOf(y);
+          if(!a||!b)return 0;
+          return (a.compareDocumentPosition(b)&Node.DOCUMENT_POSITION_FOLLOWING)?-1:1;
+        }).forEach(function(a){nav.appendChild(a)});
+      };
+      var fold=function(){
+        sectionLinks.forEach(function(a){
+          var t=targetOf(a);
+          a.hidden=!!(t&&getComputedStyle(t).display==='none');
+        });
+      };
+      var sync=function(){order();fold()};
+      sync();
+      [400,1200,2600].forEach(function(ms){setTimeout(sync,ms)});
+      ['#region-filter','#type-filter'].forEach(function(sel){
+        var el=document.querySelector(sel);
+        if(el)el.addEventListener('change',function(){setTimeout(sync,80)});
       });
-      tabs.forEach(function(tab){
-        var on = tab.dataset.tab === name;
-        tab.classList.toggle('on', on);
-        tab.setAttribute('aria-selected', on ? 'true' : 'false');
+    })();
+    function syncActive(raw){
+      var id=raw==='panel-chronicle'?'chronicle':raw==='panel-records'?'records':raw;
+      if(!id)id='chronicle';
+      if(id==='records')id='province-panel';
+      sectionLinks.forEach(function(a){
+        var on=a.getAttribute('href')==='#'+id;
+        a.classList.toggle('is-active',on);
+        if(on)a.setAttribute('aria-current','location');
+        else a.removeAttribute('aria-current');
       });
-      if(scroller) scroller.scrollTop = 0;
-      if(keepHash){
-        try{ history.replaceState(null, '', '#' + name); }catch(e){ location.hash = name; }
+    }
+    function targetFromHash(){
+      var raw=(location.hash||'').replace(/^#/,'');
+      if(raw.indexOf('panel-')===0)raw=raw.slice(6);
+      if(!raw||raw==='chronicle')return document.getElementById('chronicle');
+      if(raw==='records')return document.getElementById('records');
+      return document.getElementById(raw)||document.getElementById('records');
+    }
+    function go(){
+      var raw=(location.hash||'').replace(/^#/,'');
+      syncActive(raw);
+      var desktop=scroller&&/(auto|scroll)/.test(getComputedStyle(scroller).overflowY)&&scroller.scrollHeight>scroller.clientHeight+2;
+      function setTop(y){
+        if(desktop){
+          try{scroller.scrollTo({top:y,behavior:'instant'})}
+          catch(e){scroller.scrollTop=y}
+        }else{
+          try{window.scrollTo({top:y,behavior:'instant'})}
+          catch(e){window.scrollTo(0,y)}
+        }
+      }
+      if(!raw||raw==='chronicle'||raw==='panel-chronicle'){
+        setTop(0);
+        return;
+      }
+      var el=targetFromHash();
+      if(!el)return;
+      /* 顶部固定栏会盖住锚点，滚动时让出它的高度 */
+      var sticky=document.querySelector('.page-sticky');
+      var gap=(sticky?sticky.offsetHeight:0)+14;
+      if(desktop){
+        var top=el.getBoundingClientRect().top-scroller.getBoundingClientRect().top+scroller.scrollTop-gap;
+        scroller.scrollTop=Math.max(0,top);
+      }else{
+        var nav=document.querySelector('.site-nav');
+        var offset=(nav?nav.getBoundingClientRect().height:0)+gap;
+        var y=Math.max(0,window.scrollY+el.getBoundingClientRect().top-offset);
+        try{window.scrollTo({top:y,behavior:'instant'})}
+        catch(e){window.scrollTo(0,y)}
       }
     }
-    tabs.forEach(function(tab){
-      tab.addEventListener('click', function(){ show(tab.dataset.tab, true); });
+    window.addEventListener('hashchange',function(){setTimeout(go,0)});
+    document.addEventListener('click',function(event){
+      var a=event.target&&event.target.closest?event.target.closest('a[href^="#"]'):null;
+      if(a)setTimeout(go,0);
     });
-    window.addEventListener('hashchange', function(){ show(hashName(), false); });
-    window.addEventListener('load', function(){ if(scroller) scroller.scrollTop = 0; });
-    show(hashName() || tabs[0].dataset.tab, false);
+    window.addEventListener('load',function(){go();setTimeout(go,260);setTimeout(go,1000)});
+    requestAnimationFrame(go);
+    setTimeout(go,260);
   })();
 
   /* 本地 file:// 不会自动打开目录里的 index.html，这里补上；线上仍是干净路径 */

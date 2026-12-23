@@ -270,11 +270,13 @@ svg.chart{display:block;width:100%;min-width:680px;height:auto;overflow:visible;
 /* 战事点：随缩放放大 */
 .war-pin{width:18px;height:18px;border-radius:50%;background:#8C1C13;border:2px solid #FFF8EC;box-shadow:0 1px 7px rgba(140,28,19,.5);color:#FFF8EC;font-size:11px;line-height:14px;text-align:center;cursor:pointer;transform:scale(var(--mk,1));transform-origin:center;transition:transform .15s}
 .war-pin:hover{transform:scale(calc(var(--mk,1)*1.35))}
-/* 重叠表情收成的小圆点（像句号），点开列出该处全部记录 */
-.cl-dot{width:8px;height:8px;border-radius:50%;background:#3A2C22;border:1px solid #FFFDF6;
-  box-shadow:0 0 0 2px rgba(58,44,34,.18),0 1px 4px rgba(58,44,34,.55);cursor:pointer;
+/* 重叠记录的聚合标记：⭐，点开列出该处全部记录；不改变聚合规则 */
+.cl-dot{width:22px;height:22px;display:flex;align-items:center;justify-content:center;
+  background:transparent;border:0;box-shadow:none;padding:0;margin:0;cursor:pointer;
+  font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif;
+  font-size:18px;line-height:1;filter:drop-shadow(0 1px 2px rgba(58,44,34,.55));
   transform:scale(var(--mk,1));transform-origin:center;transition:transform .15s}
-.cl-dot:hover{transform:scale(calc(var(--mk,1)*1.6))}
+.cl-dot:hover{transform:scale(calc(var(--mk,1)*1.3))}
 /* 详情里的重叠记录清单 */
 .clrow{display:flex;align-items:center;gap:7px;padding:6px 2px;border-bottom:1px dotted rgba(140,28,19,.16);cursor:pointer;font-size:12.5px;color:#3A302A}
 .clrow:hover{color:#8C1C13;background:rgba(140,28,19,.05)}

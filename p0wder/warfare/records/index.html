@@ -2,7 +2,10 @@
 <html lang="zh-Hans">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>烽火 · 战事史料</title>
+<link rel="stylesheet" href="../../../assets/site-nav.css?v=4">
+<script src="../../../assets/site-nav.js?v=2" data-site-root="../../../" defer></script>
 <style>
   :root{
     --red:#8C1C13; --red-d:#5A1410; --red-m:#A83A22; --gold:#B08D57;
@@ -213,7 +216,7 @@
     justify-content:center;letter-spacing:.4em;font-size:14px;z-index:2000;transition:opacity .8s}
 </style>
 </head>
-<body>
+<body class="has-site-nav" data-nav="records">
 <div class="loading" id="load">舆　图　加　载　中</div>
 
 <div class="wrap">
@@ -266,7 +269,6 @@
 
 <section class="dblib" id="db">
   <div class="dbhd">
-    <a class="brand" href="../../../index.html">烽火诸生<small>兵事与气候志</small></a>
     <div class="dbt">史料库<span id="dbn"></span></div>
     <input id="dbq" placeholder="书名 / 卷次 / 战役 / 地点 / 原文关键词" autocomplete="off">
     <span class="pol dpol" id="dbkwpol" data-p="kw">含</span>
@@ -297,12 +299,6 @@
     </aside>
     <div class="dbmain" id="dbmain"></div>
     <aside class="dbbooks">
-      <nav class="sidenav" aria-label="主导航">
-        <a href="../../../l1fe/">诸生</a>
-        <a href="../../">烽火</a>
-        <a href="../">战事</a>
-        <a href="../../climate/">气候</a>
-      </nav>
       <div class="bkhead">书目<span id="dbbkn"></span></div>
       <div id="dbbklist"></div>
     </aside>

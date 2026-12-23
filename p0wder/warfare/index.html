@@ -2,7 +2,10 @@
 <html lang="zh-Hans">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>烽火 · 战事</title>
+<link rel="stylesheet" href="../../assets/site-nav.css?v=4">
+<script src="../../assets/site-nav.js?v=2" data-site-root="../../" defer></script>
 <style>
   :root{
     --red:#8C1C13; --red-d:#5A1410; --red-m:#A83A22; --gold:#B08D57;
@@ -222,15 +225,12 @@
     justify-content:center;letter-spacing:.4em;font-size:14px;z-index:2000;transition:opacity .8s}
 </style>
 </head>
-<body>
+<body class="has-site-nav" data-nav="war">
 <div class="loading" id="load">舆　图　加　载　中</div>
 
 <div class="wrap">
   <section class="maparea">
     <div id="amap"></div>
-    <nav class="mapnav" aria-label="主导航">
-      <a class="brand" href="../../index.html">烽火诸生<small>兵事与气候志</small></a>
-    </nav>
     <div id="amnote"></div>
     <div class="cnsw" id="cnSw">全国 · 府州</div>
     <div class="legend"><div><i></i>战役</div><div><i class="g"></i>境外战场</div><div>← → 键 · 或拖动下方时间轴</div></div>
@@ -238,13 +238,6 @@
   </section>
 
   <aside class="panel" id="panel">
-    <div class="sidenav" id="nav">
-      <!-- 只列另外几个入口：本页（战事）不在导航里重复 -->
-      <a href="../../l1fe/">诸生</a>
-      <a href="../">烽火</a>
-      <a href="../climate/">气候</a>
-      <a href="records/">史料</a>
-    </div>
     <div class="ybar"><b id="bigYear">1279</b><span id="bigReign">元 · 至元十六年</span><em id="bigCount"></em></div>
     <div class="searchbox">
       <input id="q" placeholder="战役 / 府名 / 今地名 / 年份" autocomplete="off">
@@ -975,13 +968,7 @@ function showFu(nm){
   bindRes();
 }
 
-$("#panel").addEventListener("scroll",e=>{
-  $("#nav").classList.toggle("fade",e.target.scrollTop>24);
-});
-document.addEventListener("wheel",e=>{
-  if(Math.abs(e.deltaY)<2)return;
-  $("#nav").classList.toggle("fade",e.deltaY>0);
-},{passive:true,capture:true});
+/* 全站顶栏常驻，不再随滚动隐藏。 */
 
 /* ================= 史料库 ================= */
 const DBL=$("#db"),DBM=$("#dbmain"),DBQ=$("#dbq");

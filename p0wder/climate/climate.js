@@ -745,7 +745,7 @@
         const tx=place.__px!=null?place.__px:place.x, ty=place.__py!=null?place.__py:place.lat;
         try{if(map.getZoom()<8)map.setZoomAndCenter(8,[tx,ty],false,450)}catch(e){}
       }
-      /* 同一个小圆点下的同类别记录可以上一条/下一条翻着看；不同类别不混在一起。
+      /* 同一个聚合标记下的同类别记录可以上一条/下一条翻着看；不同类别不混在一起。
          若只有一个点但本坐标有多条同类记录，则按子类别（细类）拆成多条逐条翻 */
       let group=(list&&list.length?list:[place]).filter((item)=>item.c===place.c);
       let index=Math.max(0,group.indexOf(place));
@@ -784,7 +784,7 @@
       modernPlace(place.x,place.lat,(addr)=>paint(addr));
       tip(`${place.p} · ${lab(place.c)} · ${place.n} 条记录${group.length>1?`（${index+1}/${group.length}）`:''}`);
     }
-    /* 表情层：同一年份、直径 1km 内的记录并成一个小黑点，表情散到四周；其余保持原位 */
+    /* 表情层：同一年份、直径 1km 内的记录并成一颗⭐，表情散到四周；其余保持原位 */
     function renderEmoji(){
       if(!map)return;
       while(emojiOverlays.length){const item=emojiOverlays.pop();try{item.setMap(null)}catch(e){}}
@@ -807,7 +807,7 @@
         let box=null;
         for(const item of clusters){
           if(item.members.length>=CL_MAX)continue;
-          /* 只有直径 1km 内（半径 0.5km）的记录才并成黑点 */
+          /* 只有直径 1km 内（半径 0.5km）的记录才并成聚合标记 */
           if(kmBetween(item,place)<=0.5){box=item;break}
         }
         if(box){box.members.push(place);box.sx+=place.x;box.sy+=place.lat}
@@ -829,10 +829,10 @@
         if(members.length===1){addEmoji(members[0],members[0].x,members[0].lat,members);return}
         const cx=cluster.sx/members.length, cy=cluster.sy/members.length;
         const dot=new AMap.Marker({map:map,position:[cx,cy],anchor:'center',zIndex:74,
-          content:'<div class="cl-dot"></div>'});
+          content:'<div class="cl-dot" role="img" aria-label="重叠气候记录">⭐</div>'});
         dot.on('mouseover',()=>tip(`${members.length} 类气候记录重叠于此，点击展开`));
         dot.on('click',()=>{
-          /* 点黑点也把镜头收到这里，同样是 8 级、缓动 */
+          /* 点⭐也把镜头收到这里，同样是 8 级、缓动 */
           if(map&&map.getZoom()<8){try{map.setZoomAndCenter(8,[cx,cy],false,450)}catch(e){}}
           showCluster(members,cx,cy,selectedYear);
         });
@@ -843,12 +843,12 @@
         });
       });
     }
-    /* 重叠处的小圆点：列出该坐标附近所有类别，逐条可点开 */
+    /* 重叠处的⭐：列出该坐标附近所有类别，逐条可点开 */
     function showCluster(members,x,lat,year){
       if(detail)detail.dataset.picked=String(selectedYear);
       if(detail)detail.dataset.sel=`c:${x},${lat}`;
       const rows=members.map((place,index)=>`<div class="clrow" data-cl="${index}"><span class="cle">${emoji[place.c]||'•'}</span><b>${esc(lab(place.c))}</b><em>${fmt.format(place.n)} 条 · ${esc(place.p)}</em></div>`).join('');
-      setDetail(`<div class="dtitle">此处 ${members.length} 类气候记录${BACK}</div>${rows}<p class="dnote">这些记录坐标相邻，已收成一个小圆点、表情散在周围；点上面任一条看该类记录详情。</p>`);
+      setDetail(`<div class="dtitle">此处 ${members.length} 类气候记录${BACK}</div>${rows}<p class="dnote">这些记录坐标相邻，已收成一颗⭐、表情散在周围；点上面任一条看该类记录详情。</p>`);
       const box=$('#map-detail');
       if(box)box.querySelectorAll('.clrow').forEach((row)=>{
         row.addEventListener('click',()=>{
@@ -1145,7 +1145,7 @@
         const label=fuLabels.get(feature);
         if(label)label.__vis=on;
       }
-      /* 表情层交给 renderEmoji：同年、近处的记录会合并成小圆点 */
+      /* 表情层交给 renderEmoji：同年、近处的记录会合并成⭐聚合标记 */
       emojiPlaces=places;
       renderEmoji();
       /* 战事点：更大、层级高于一切气候要素 */

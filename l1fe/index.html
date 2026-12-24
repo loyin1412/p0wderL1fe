@@ -1,4 +1,4 @@
-﻿﻿﻿<!DOCTYPE html>
+﻿﻿﻿﻿﻿<!DOCTYPE html>
 <html lang="zh-Hans">
 <head>
 <meta charset="utf-8">
@@ -492,7 +492,7 @@
   </div>
 </div>
 
-<script src="../p0wder/data/echo_events.js?v=13"></script>
+<script src="../p0wder/data/echo_events.js?v=14"></script>
 <script src="../p0wder/data/trades.js?v=13"></script>
 <script src="../p0wder/data/eggs.js?v=11"></script>
 <script src="../p0wder/data/road_f.js?v=9"></script>
@@ -3222,7 +3222,7 @@ function fixTrade(){
 }
 function renderRound(){
   fixTrade();
-  const ev=fixPlace(fixOffice(fixSex(S.evs[S.i])));
+  const ev=sexize(fixPlace(fixOffice(fixSex(S.evs[S.i]))));
   $("#lttl").textContent=ev.t;
   $("#ltxt").innerHTML=ev.x.replace(/\{i\}/g, S.p?nm(S.p):"此地").replace(/\{s\}/g, S.p?nm(S.p):"此地")
     +(ev._real?`<div style="margin-top:15px;font-size:12.5px;letter-spacing:.08em;color:#4A5A52">
@@ -3478,6 +3478,7 @@ function chooseOpt(i){
       const yrs=Math.max(1,Math.ceil(akm/KM_PER_YEAR));
       if(yrs>1&&ap&&ap.length>1&&_fp){
         if(!S.legs)S.legs=[];
+        S.legs=S.legs.filter(l=>l.done);     /* 旧计划不参与新路线，改道后不残留虚线 */
         const leg0=S.legs.length, pp=ap.map(q=>[q[0],q[1]]);
         for(let k=0;k<yrs;k++){
           const sp=segPath(pp,k/yrs,(k+1)/yrs), sa=sp[0], se=sp[sp.length-1];
@@ -3521,11 +3522,29 @@ function chooseOpt(i){
   if(cliSettle(ev,o))return;
   renderRound();
 }
+/* 事件文本可按性别分写：{m:"…",f:"…"}；取当前性别的说法 */
+function sx(v){
+  if(v==null)return "";
+  if(typeof v!=="object")return String(v);
+  return String(v[S.sex]||v.m||v.f||"");
+}
+/* 一幕落到人头上之前，先把分性别文本定成普通字符串，后面所有处理照旧 */
+function sexize(ev){
+  if(!ev)return ev;
+  if(ev.t!=null)ev.t=sx(ev.t);
+  if(ev.x!=null)ev.x=sx(ev.x);
+  (ev.o||[]).forEach(o=>{
+    if(o.s!=null)o.s=sx(o.s);
+    if(o.y!=null)o.y=sx(o.y);
+    if(o.yK!=null)o.yK=sx(o.yK);
+  });
+  return ev;
+}
 /* 一幕能不能落到这个人头上：条件一律写成事件字段，不再按事件 id 打补丁
    字段：sex marr single kid grown need kjAt off prov notPlace geo dead civ minAge */
 function ctxOK(e,y){
   if(!e)return true;
-  const a=S.a||{}, t=e.t||"", who=S.by+S.i;
+  const a=S.a||{}, t=sx(e.t), who=S.by+S.i;
   if(e.dead)return false;                                  /* 已作废的旧题 */
   if(e.sex&&e.sex!==S.sex&&e.sex!=="any")return false;
   if(e.marr&&!S.married)return false;
@@ -3544,9 +3563,13 @@ function ctxOK(e,y){
   if((S.widow||S.trade==="nun"||S.trade==="nunwife")&&/议婚|纳采|说亲|亲事|做媒|媒人|守节/.test(t))return false;
   if(/议婚|纳采|说亲/.test(t)&&(S.married||(S._woo>=0&&S.i-S._woo<8)))return false;
   if(S.sex==="f"&&/县试|乡试|会试|殿试|科举|赴考/.test(t))return false;
+  /* 措辞也认性别：万一事件漏标 sex，也不能把“嫁过去”给男人看、把“娶妻”给女人看 */
+  const say=t+sx(e.x);
+  if(S.sex==="m"&&/嫁过去|嫁人|为妻|做媳妇|守寡|改嫁|陪嫁/.test(say))return false;
+  if(S.sex==="f"&&/娶妻|纳妾|做上门女婿|入赘/.test(say))return false;
   /* 读书人、坐铺子的人、有钱人家的女眷：不下力、不下井、不扛活 */
   const cushy=S.exam||["scholar","clerk","trade","merchantwife","mistress","embroidery","midwife","nun"].includes(S.trade);
-  if(cushy&&/矿|窑|下井|井口|扛|搬运|码头|拉纤|木客|挑夫|纤夫|苦力|修渠|出工|佃/.test(t+(e.x||"")))return false;
+  if(cushy&&/矿|窑|下井|井口|扛|搬运|码头|拉纤|木客|挑夫|纤夫|苦力|修渠|出工|佃/.test(t+sx(e.x)))return false;
   /* 身份通例：官身只走官场，不揽民间的活，也不掺民间的家务 */
   if(isOfficial()&&(e.ty==="move"||e.ty==="labor"||e.ty==="trade"||e.ty==="famine"||e.ty==="craft"||e.civ))return false;
   if(S.jr&&S.jr.sea&&e.ty!=="ill")return false;
@@ -3555,7 +3578,7 @@ function ctxOK(e,y){
 function stateOK(e){return ctxOK(e,S.by+S.i);}
 /* 总闸：无论抽自哪个池，都不能违背“在途不定居”这些硬规矩 */
 function evBad(e){
-  const s=(e.t||"")+(e.x||"");
+  const s=sx(e.t)+sx(e.x);
   if(!ctxOK(e,S.by+S.i))return true;
   /* 兵燹类：当年本地确有战事才许出。北方生人、平安乡里，不许凭空冒出一场南方战事 */
   if(e.ty==="war"){
@@ -3909,7 +3932,10 @@ function updateMoveCard(){
     box.classList.add("on");
     $("#mvhint").classList.add("off");
     $("#mvsettle").onclick=()=>settleHere();
-    $("#mvredir").onclick=()=>{S.jr=null;mTarget=null;mRoute=null;
+    $("#mvredir").onclick=()=>{
+      closeLegs(S.jr);                       /* 已走的一截并进实线，没走的旧计划全部丢掉 */
+      S.jr=null;mTarget=null;mRoute=null;
+      if(S.legs)S.legs=S.legs.filter(l=>l.done);
       updateMoveCard();$("#mvhint").classList.remove("off");drawMoveMarks()};
     return;
   }
@@ -3954,14 +3980,7 @@ function drawLeg(lg,map){
   }
   new AMap.Polyline({map:map,path:g,strokeColor:"#2C5A38",strokeWeight:2.4,
     strokeOpacity:.9,strokeStyle:"dashed",lineJoin:"round",zIndex:102});
-  const e=lg.path[lg.path.length-1], p=lg.path[lg.path.length-2];
-  /* 箭头端点回到古代府州中心；离得太远就保留线上原点，免得箭头脱线 */
-  const sc=snapCenter(e[0],e[1],lg.b&&lg.b.n);
-  const onCenter=!!(sc&&kmApart(sc.x,sc.y,e[0],e[1])<=80);
-  const ex=onCenter?sc.x:e[0], ey=onCenter?sc.y:e[1];
-  const deg=Math.atan2(ex-p[0],ey-p[1])*180/Math.PI;
-  new AMap.Marker({map:map,position:w2g(ex,ey),zIndex:112,offset:new AMap.Pixel(-9,-11),
-    content:dirSmall(deg,"#2C5A38")});
+  /* 未走的路只画虚线；箭头统一由当前位置那一处负责，不再每段各画一枚 */
 }
 /* 当年战事：只画百里以内的；悬停出一张卡，列战事信息与文献 */
 function drawWarMarks(){
@@ -4021,9 +4040,15 @@ function drawMoveMarks(){
   fbKey="";drawFuBounds();                 /* 府界压在最下层：先铺，再画灾异、战事与行迹、箭头 */
   drawNearby();                            /* 百里内的气候灾异：旱／水铺面，其余落符号 */
   drawWarMarks();                          /* 百里内的当年战事：悬停出文献卡 */
-  /* 一生的行旅路径按 leg 累积：走过的段实线深绿、永不消失；没走的段虚线 + 一枚深绿箭头 */
+  /* 一生的行旅路径按 leg 累积：走过的段实线深绿、永不消失；
+     没走的段只有在“正在赶路”时才是当前路线，改道后旧计划一律不画 */
   const legs=S.legs||[];
-  for(const lg of legs)drawLeg(lg,mmap);
+  const going=!!S.jr, base=going?(S.jr.leg0||0):0;
+  for(let i=0;i<legs.length;i++){
+    const lg=legs[i];
+    if(!lg.done&&(!going||i<base))continue;
+    drawLeg(lg,mmap);
+  }
   /* 在路上：箭头停在当前位置，终点标出来（线段由上面的 leg 负责） */
   if(S.jr){
     const j=S.jr, t=j.done/j.total;
@@ -4049,6 +4074,15 @@ function drawMoveMarks(){
       offset:new AMap.Pixel(0,0)});
     return;
   }
+  /* 已落户：箭头停在最后一段实线的末端；从没迁过就没有箭头 */
+  const doneLegs=legs.filter(l=>l.done&&l.path&&l.path.length>1);
+  if(doneLegs.length){
+    const ll=doneLegs[doneLegs.length-1];
+    const e2=ll.path[ll.path.length-1], p2=ll.path[ll.path.length-2];
+    const d2=Math.atan2(e2[0]-p2[0],e2[1]-p2[1])*180/Math.PI;
+    new AMap.Marker({map:mmap,position:w2g(e2[0],e2[1]),zIndex:150,
+      offset:new AMap.Pixel(-11,-12),content:arrowMark(d2,"#2C5A38",22)});
+  }
   const pts=[w2g(S.p.x,S.p.y)];
   new AMap.Marker({map:mmap,position:pts[0],zIndex:130,
     content:`<div style="font-size:11px;letter-spacing:.06em;color:#1B2420;white-space:nowrap;
@@ -4064,9 +4098,7 @@ function drawMoveMarks(){
         ${nm(mTarget)}</div>`,offset:new AMap.Pixel(0,0)});
     new AMap.Polyline({map:mmap,path:pts,strokeColor:"#2C5A38",strokeWeight:1.8,
       strokeOpacity:.5,strokeStyle:"dashed",zIndex:104});
-    const deg=Math.atan2(mTarget.x-S.p.x,mTarget.y-S.p.y)*180/Math.PI;
-    new AMap.Marker({map:mmap,position:g,zIndex:113,offset:new AMap.Pixel(-9,-11),
-      content:dirSmall(deg,"#2C5A38")});
+    /* 计划中的去向只画虚线，箭头留在实线末端，不提前指到虚线终点 */
   }
 }
 /* ── 府州界：绿色细线 + 极淡填充，压在地图之上、行迹与箭头之下 ── */
@@ -4165,6 +4197,8 @@ function startJourney(t){
      没走的段留作虚线计划 */
   const _y0=S.by+S.i;
   if(!S.legs)S.legs=[];
+  /* 新一程开始：上一份没走完的计划作废，只留走过的实线 */
+  S.legs=S.legs.filter(l=>l.done);
   for(let k=0;k<total;k++){
     const sp=segPath(r.path,k/total,(k+1)/total);
     const a=sp[0], e=sp[sp.length-1];
